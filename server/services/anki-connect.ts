@@ -1,0 +1,159 @@
+const ANKI_CONNECT_URL = 'http://127.0.0.1:8765';
+const ANKI_CONNECT_VERSION = 6;
+
+interface AnkiConnectRequest {
+    action: string;
+    version: number;
+    params?: Record<string, any>;
+}
+
+interface AnkiConnectResponse {
+    result: any;
+    error: string | null;
+}
+
+async function invoke(action: string, params?: Record<string, any>): Promise<any> {
+    const request: AnkiConnectRequest = {
+        action,
+        version: ANKI_CONNECT_VERSION,
+        ...(params && { params }),
+    };
+
+    const response = await fetch(ANKI_CONNECT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(request),
+    });
+
+    const data: AnkiConnectResponse = await response.json();
+
+    if (data.error) {
+        throw new Error(`AnkiConnect error: ${data.error}`);
+    }
+
+    return data.result;
+}
+
+export async function checkConnection(): Promise<boolean> {
+    try {
+        await invoke('version');
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+export async function getDecks(): Promise<string[]> {
+    return invoke('deckNames');
+}
+
+export async function ensureDeckExists(deckName: string): Promise<void> {
+    await invoke('createDeck', { deck: deckName });
+}
+
+export async function getModelNames(): Promise<string[]> {
+    return invoke('modelNames');
+}
+
+export async function ensureModelExists(modelName: string): Promise<void> {
+    const models: string[] = await getModelNames();
+    if (models.includes(modelName)) {
+        return;
+    }
+
+    await invoke('createModel', {
+        modelName,
+        inOrderFields: ['Front', 'Back', 'Context', 'Example'],
+        cardTemplates: [
+            {
+                Name: 'TOEIC Card',
+                Front: `<div class="toeic-card">
+  <div class="front-content">{{Front}}</div>
+  {{#Context}}<div class="context"><strong>Context:</strong><br>{{Context}}</div>{{/Context}}
+</div>`,
+                Back: `<div class="toeic-card">
+  <div class="front-content">{{Front}}</div>
+  <hr id="answer">
+  <div class="back-content">{{Back}}</div>
+  {{#Context}}<div class="context"><strong>Context:</strong><br>{{Context}}</div>{{/Context}}
+  {{#Example}}<div class="example"><strong>Example:</strong><br>{{Example}}</div>{{/Example}}
+</div>`,
+            },
+        ],
+        css: `.toeic-card {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 20px;
+}
+.front-content {
+  font-size: 20px;
+  font-weight: 600;
+  color: #1a1a2e;
+  margin-bottom: 12px;
+}
+.back-content {
+  font-size: 17px;
+  color: #16213e;
+  margin-bottom: 12px;
+}
+.context {
+  background: #f0f4f8;
+  border-left: 4px solid #4a90d9;
+  padding: 10px 14px;
+  margin: 10px 0;
+  border-radius: 4px;
+  font-size: 14px;
+  color: #555;
+}
+.example {
+  background: #f0faf0;
+  border-left: 4px solid #48bb78;
+  padding: 10px 14px;
+  margin: 10px 0;
+  border-radius: 4px;
+  font-size: 14px;
+  color: #555;
+  font-style: italic;
+}
+hr#answer {
+  border: none;
+  border-top: 2px solid #e2e8f0;
+  margin: 16px 0;
+}`,
+    });
+}
+
+export interface CardToAdd {
+    front: string;
+    back: string;
+    context: string;
+    example: string;
+    tags: string[];
+}
+
+export async function addNotes(
+    deckName: string,
+    modelName: string,
+    cards: CardToAdd[]
+): Promise<(number | null)[]> {
+    const notes = cards.map(card => ({
+        deckName,
+        modelName,
+        fields: {
+            Front: card.front,
+            Back: card.back,
+            Context: card.context,
+            Example: card.example,
+        },
+        options: {
+            allowDuplicate: false,
+            duplicateScope: 'deck',
+        },
+        tags: card.tags,
+    }));
+
+    return invoke('addNotes', { notes });
+}

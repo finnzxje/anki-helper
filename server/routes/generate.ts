@@ -1,0 +1,61 @@
+import { Router, Request, Response } from 'express';
+import multer from 'multer';
+import { generateCards, GenerateCardsOptions } from '../services/gemini.js';
+
+const router = Router();
+
+const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
+    fileFilter: (_req, file, cb) => {
+        if (file.mimetype.startsWith('image/')) {
+            cb(null, true);
+        } else {
+            cb(new Error('Only image files are allowed'));
+        }
+    },
+});
+
+router.post('/', upload.single('image'), async (req: Request, res: Response): Promise<void> => {
+    try {
+        const { text, partType, model, apiKey: bodyApiKey } = req.body;
+        const apiKey = bodyApiKey || process.env.GEMINI_API_KEY;
+
+        if (!apiKey) {
+            res.status(400).json({ error: 'API key is required. Set it in Settings or in .env as GEMINI_API_KEY.' });
+            return;
+        }
+
+        if (!text && !req.file) {
+            res.status(400).json({ error: 'Please provide either text or an image.' });
+            return;
+        }
+
+        if (!partType || !['part5', 'part6', 'part7'].includes(partType)) {
+            res.status(400).json({ error: 'Please select a valid TOEIC part (5, 6, or 7).' });
+            return;
+        }
+
+        const options: GenerateCardsOptions = {
+            apiKey,
+            model: model || 'gemini-3-flash-preview',
+            text: text || undefined,
+            partType: partType as 'part5' | 'part6' | 'part7',
+        };
+
+        if (req.file) {
+            options.imageBase64 = req.file.buffer.toString('base64');
+            options.imageMimeType = req.file.mimetype;
+        }
+
+        const cards = await generateCards(options);
+        res.json({ cards });
+    } catch (error: any) {
+        console.error('Card generation error:', error);
+        res.status(500).json({
+            error: error.message || 'Failed to generate cards. Please check your API key and try again.',
+        });
+    }
+});
+
+export default router;

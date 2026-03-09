@@ -1,0 +1,253 @@
+// Main application logic
+
+window.appState = {
+    selectedPart: 'part5',
+    cards: [],
+    imageFile: null,
+    ankiConnected: false,
+};
+
+// ===== INITIALIZATION =====
+
+document.addEventListener('DOMContentLoaded', async () => {
+    await loadSettings();
+    initPartSelector();
+    initImageUpload();
+    initGenerateButton();
+    initPushButton();
+    initSettingsModal();
+    checkAnkiConnection();
+
+    // Periodically check Anki connection
+    setInterval(checkAnkiConnection, 15000);
+});
+
+// ===== SETTINGS =====
+
+async function loadSettings() {
+    const config = await API.getConfig();
+
+    const apiKey = localStorage.getItem('gemini_api_key') || '';
+    // Use server's default model if no local preference saved yet
+    const model = localStorage.getItem('gemini_model') || config.defaultModel || 'gemini-3-flash-preview';
+    const deckName = localStorage.getItem('anki_deck_name') || 'TOEIC Reading';
+
+    document.getElementById('api-key-input').value = apiKey;
+    document.getElementById('model-select').value = model;
+    document.getElementById('deck-name-input').value = deckName;
+
+    // Only nag if neither the UI nor the server .env has a key
+    if (!apiKey && !config.hasServerApiKey) {
+        setTimeout(() => {
+            UI.showToast('Please set your Gemini API key in Settings to get started.', 'info', 6000);
+        }, 500);
+    }
+}
+
+function saveSettings() {
+    const apiKey = document.getElementById('api-key-input').value.trim();
+    const model = document.getElementById('model-select').value;
+    const deckName = document.getElementById('deck-name-input').value.trim() || 'TOEIC Reading';
+
+    localStorage.setItem('gemini_api_key', apiKey);
+    localStorage.setItem('gemini_model', model);
+    localStorage.setItem('anki_deck_name', deckName);
+
+    UI.showToast('Settings saved!', 'success');
+}
+
+// ===== PART SELECTOR =====
+
+function initPartSelector() {
+    document.querySelectorAll('.part-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.part-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            appState.selectedPart = btn.dataset.part;
+        });
+    });
+}
+
+// ===== IMAGE UPLOAD =====
+
+function initImageUpload() {
+    const uploadArea = document.getElementById('image-upload-area');
+    const fileInput = document.getElementById('image-input');
+    const placeholder = document.getElementById('upload-placeholder');
+    const preview = document.getElementById('image-preview');
+    const previewImg = document.getElementById('preview-img');
+    const removeBtn = document.getElementById('remove-image');
+
+    // Click to browse
+    placeholder.addEventListener('click', () => fileInput.click());
+
+    // File selected
+    fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+            handleImageFile(e.target.files[0]);
+        }
+    });
+
+    // Drag and drop
+    uploadArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadArea.classList.add('dragover');
+    });
+
+    uploadArea.addEventListener('dragleave', () => {
+        uploadArea.classList.remove('dragover');
+    });
+
+    uploadArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadArea.classList.remove('dragover');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+            handleImageFile(e.dataTransfer.files[0]);
+        }
+    });
+
+    // Remove image
+    removeBtn.addEventListener('click', () => {
+        appState.imageFile = null;
+        fileInput.value = '';
+        placeholder.hidden = false;
+        preview.hidden = true;
+    });
+
+    function handleImageFile(file) {
+        if (!file.type.startsWith('image/')) {
+            UI.showToast('Please upload an image file.', 'error');
+            return;
+        }
+        appState.imageFile = file;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            previewImg.src = e.target.result;
+            placeholder.hidden = true;
+            preview.hidden = false;
+        };
+        reader.readAsDataURL(file);
+    }
+}
+
+// ===== GENERATE =====
+
+function initGenerateButton() {
+    const btn = document.getElementById('generate-btn');
+
+    btn.addEventListener('click', async () => {
+        const text = document.getElementById('question-text').value.trim();
+        const apiKey = localStorage.getItem('gemini_api_key') || '';
+        const model = localStorage.getItem('gemini_model') || 'gemini-3-flash-preview';
+
+        if (!text && !appState.imageFile) {
+            UI.showToast('Please provide a question (text or image).', 'error');
+            return;
+        }
+
+        UI.showLoading('Analyzing question and generating cards...');
+
+        try {
+            const formData = new FormData();
+            formData.append('apiKey', apiKey);
+            formData.append('model', model);
+            formData.append('partType', appState.selectedPart);
+
+            if (text) {
+                formData.append('text', text);
+            }
+
+            if (appState.imageFile) {
+                formData.append('image', appState.imageFile);
+            }
+
+            const cards = await API.generateCards(formData);
+            appState.cards = cards;
+            UI.renderCards(cards);
+            UI.showToast(`Generated ${cards.length} card(s)!`, 'success');
+        } catch (error) {
+            UI.showToast(error.message, 'error', 6000);
+        } finally {
+            UI.hideLoading();
+        }
+    });
+}
+
+// ===== PUSH TO ANKI =====
+
+function initPushButton() {
+    const btn = document.getElementById('push-btn');
+
+    btn.addEventListener('click', async () => {
+        if (!appState.cards || appState.cards.length === 0) {
+            UI.showToast('No cards to push.', 'error');
+            return;
+        }
+
+        if (!appState.ankiConnected) {
+            UI.showToast('Anki is not connected. Please open Anki with AnkiConnect.', 'error');
+            return;
+        }
+
+        UI.showLoading('Pushing cards to Anki...');
+
+        try {
+            const deckName = localStorage.getItem('anki_deck_name') || 'TOEIC Reading';
+            const result = await API.pushToAnki(appState.cards, deckName);
+            UI.showToast(result.message, 'success', 5000);
+        } catch (error) {
+            UI.showToast(error.message, 'error', 6000);
+        } finally {
+            UI.hideLoading();
+        }
+    });
+}
+
+// ===== SETTINGS MODAL =====
+
+function initSettingsModal() {
+    const modal = document.getElementById('settings-modal');
+    const openBtn = document.getElementById('settings-btn');
+    const closeBtn = document.getElementById('settings-close');
+    const saveBtn = document.getElementById('settings-save');
+    const toggleBtn = document.getElementById('toggle-key-visibility');
+    const keyInput = document.getElementById('api-key-input');
+
+    openBtn.addEventListener('click', () => {
+        modal.hidden = false;
+    });
+
+    closeBtn.addEventListener('click', () => {
+        modal.hidden = true;
+    });
+
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+            modal.hidden = true;
+        }
+    });
+
+    saveBtn.addEventListener('click', () => {
+        saveSettings();
+        modal.hidden = true;
+    });
+
+    toggleBtn.addEventListener('click', () => {
+        keyInput.type = keyInput.type === 'password' ? 'text' : 'password';
+    });
+
+    // Escape key closes modal
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !modal.hidden) {
+            modal.hidden = true;
+        }
+    });
+}
+
+// ===== ANKI CONNECTION =====
+
+async function checkAnkiConnection() {
+    const connected = await API.checkAnkiStatus();
+    appState.ankiConnected = connected;
+    UI.updateAnkiStatus(connected);
+}
