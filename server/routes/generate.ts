@@ -38,7 +38,7 @@ router.post('/', upload.single('image'), async (req: Request, res: Response): Pr
 
         const options: GenerateCardsOptions = {
             apiKey,
-            model: model || 'gemini-3-flash-preview',
+            model: model || process.env.GEMINI_MODEL || 'gemini-3-flash-preview',
             text: text || undefined,
             partType: partType as 'part5' | 'part6' | 'part7',
         };
