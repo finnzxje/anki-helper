@@ -49,15 +49,22 @@ const UI = {
             .map(tag => `<span class="tag ${this.getTagClass(tag)}">${this.getTagLabel(tag)}</span>`)
             .join('');
 
-        return `
-      <div class="card" data-index="${index}">
-        <div class="card-header">
-          <div class="card-tags">${tagsHtml}</div>
-          <div class="card-actions">
-            <button class="card-action-btn delete" data-index="${index}" title="Remove card">🗑</button>
+        const isCloze = !!card.text;
+
+        let cardBodyHtml = '';
+        if (isCloze) {
+            cardBodyHtml = `
+          <div class="card-field card-field-text">
+            <div class="card-field-label">Cloze Text</div>
+            <div class="card-field-value" contenteditable="true" data-field="text" data-index="${index}">${this.escapeHtml(card.text)}</div>
           </div>
-        </div>
-        <div class="card-body">
+          <div class="card-field card-field-back-extra">
+            <div class="card-field-label">Explanation</div>
+            <div class="card-field-value" contenteditable="true" data-field="backExtra" data-index="${index}">${this.escapeHtml(card.backExtra || '')}</div>
+          </div>
+            `;
+        } else {
+            cardBodyHtml = `
           <div class="card-field card-field-front">
             <div class="card-field-label">Front</div>
             <div class="card-field-value" contenteditable="true" data-field="front" data-index="${index}">${this.escapeHtml(card.front)}</div>
@@ -74,6 +81,19 @@ const UI = {
             <div class="card-field-label">Example</div>
             <div class="card-field-value" contenteditable="true" data-field="example" data-index="${index}">${this.escapeHtml(card.example)}</div>
           </div>
+            `;
+        }
+
+        return `
+      <div class="card" data-index="${index}">
+        <div class="card-header">
+          <div class="card-tags">${tagsHtml}</div>
+          <div class="card-actions">
+            <button class="card-action-btn delete" data-index="${index}" title="Remove card">🗑</button>
+          </div>
+        </div>
+        <div class="card-body">
+            ${cardBodyHtml}
         </div>
       </div>
     `;

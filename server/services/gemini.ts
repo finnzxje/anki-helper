@@ -2,6 +2,8 @@ import { GoogleGenAI, Type } from "@google/genai";
 import {
   TOEIC_CARD_GENERATION_PROMPT,
   CARD_RESPONSE_SCHEMA,
+  GRAMMAR_CLOZE_PROMPT,
+  CLOZE_CARD_RESPONSE_SCHEMA,
   GeneratedCard,
 } from "../prompts.js";
 
@@ -22,7 +24,8 @@ export interface GenerateCardsOptions {
   text?: string;
   imageBase64?: string;
   imageMimeType?: string;
-  partType: "part5" | "part6" | "part7";
+  partType?: "part5" | "part6" | "part7";
+  featureMode: "toeic" | "grammar";
 }
 
 export async function generateCards(
@@ -32,6 +35,8 @@ export async function generateCards(
 
   const ai = getClient(apiKey);
 
+  const isGrammar = options.featureMode === "grammar";
+
   const partLabel =
     partType === "part5"
       ? "Part 5 (Incomplete Sentences)"
@@ -39,9 +44,9 @@ export async function generateCards(
         ? "Part 6 (Text Completion)"
         : "Part 7 (Reading Comprehension)";
 
-  const userMessage = `This is a TOEIC ${partLabel} question. Please analyze it and generate flashcards.
-
-${text ? `Question/Passage:\n${text}` : "See the attached image for the question."}`;
+  const userMessage = isGrammar
+    ? `This is an English Grammar in Use exercise. Please analyze it and generate Cloze flashcards.\n\n${text ? `Exercise:\n${text}` : "See the attached image for the exercise."}`
+    : `This is a TOEIC ${partLabel} question. Please analyze it and generate flashcards.\n\n${text ? `Question/Passage:\n${text}` : "See the attached image for the question."}`;
 
   const contents: any[] = [];
 
@@ -60,9 +65,9 @@ ${text ? `Question/Passage:\n${text}` : "See the attached image for the question
     model,
     contents: [{ role: "user", parts: contents }],
     config: {
-      systemInstruction: TOEIC_CARD_GENERATION_PROMPT,
+      systemInstruction: isGrammar ? GRAMMAR_CLOZE_PROMPT : TOEIC_CARD_GENERATION_PROMPT,
       responseMimeType: "application/json",
-      responseSchema: CARD_RESPONSE_SCHEMA,
+      responseSchema: isGrammar ? CLOZE_CARD_RESPONSE_SCHEMA : CARD_RESPONSE_SCHEMA,
     },
   });
 
@@ -72,6 +77,14 @@ ${text ? `Question/Passage:\n${text}` : "See the attached image for the question
   }
 
   const cards: GeneratedCard[] = JSON.parse(responseText);
+
+  if (isGrammar) {
+    const grammarTag = `grammar_in_use`;
+    return cards.map((card) => ({
+      ...card,
+      tags: card.tags.includes(grammarTag) ? card.tags : [...card.tags, grammarTag],
+    }));
+  }
 
   // Ensure part tag is included
   const partTag = `toeic::${partType}`;

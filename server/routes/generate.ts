@@ -18,7 +18,7 @@ const upload = multer({
 
 router.post('/', upload.single('image'), async (req: Request, res: Response): Promise<void> => {
     try {
-        const { text, partType, model, apiKey: bodyApiKey } = req.body;
+        const { text, partType, model, apiKey: bodyApiKey, featureMode } = req.body;
         const apiKey = bodyApiKey || process.env.GEMINI_API_KEY;
 
         if (!apiKey) {
@@ -31,7 +31,7 @@ router.post('/', upload.single('image'), async (req: Request, res: Response): Pr
             return;
         }
 
-        if (!partType || !['part5', 'part6', 'part7'].includes(partType)) {
+        if (featureMode === 'toeic' && (!partType || !['part5', 'part6', 'part7'].includes(partType))) {
             res.status(400).json({ error: 'Please select a valid TOEIC part (5, 6, or 7).' });
             return;
         }
@@ -41,6 +41,7 @@ router.post('/', upload.single('image'), async (req: Request, res: Response): Pr
             model: model || process.env.GEMINI_MODEL || 'gemini-3-flash-preview',
             text: text || undefined,
             partType: partType as 'part5' | 'part6' | 'part7',
+            featureMode: featureMode === 'grammar' ? 'grammar' : 'toeic',
         };
 
         if (req.file) {

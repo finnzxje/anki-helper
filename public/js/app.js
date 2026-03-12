@@ -1,6 +1,7 @@
 // Main application logic
 
 window.appState = {
+    featureMode: 'toeic', // 'toeic' or 'grammar'
     selectedPart: 'part5',
     cards: [],
     imageFile: null,
@@ -11,6 +12,7 @@ window.appState = {
 
 document.addEventListener('DOMContentLoaded', async () => {
     await loadSettings();
+    initFeatureSelector();
     initPartSelector();
     initImageUpload();
     initGenerateButton();
@@ -21,6 +23,29 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Periodically check Anki connection
     setInterval(checkAnkiConnection, 15000);
 });
+
+// ===== FEATURE SELECTOR =====
+
+function initFeatureSelector() {
+    const partSelectorEl = document.querySelector('.part-selector');
+    const questionTextEl = document.getElementById('question-text');
+
+    document.querySelectorAll('.feature-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.feature-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            appState.featureMode = btn.dataset.feature;
+
+            if (appState.featureMode === 'grammar') {
+                partSelectorEl.style.display = 'none';
+                questionTextEl.placeholder = 'Paste your English Grammar in Use questions here...\n\nExample:\n137.1 Complete each sentence using a verb from A + a word from B.\n3 It’s a very busy airport. There are planes landing and ___ all the time.';
+            } else {
+                partSelectorEl.style.display = 'flex';
+                questionTextEl.placeholder = 'Paste your TOEIC question here...\n\nExample:\nThe company\'s new policy requires all employees to ______ their timesheets by Friday.\n(A) submit\n(B) submits\n(C) submitted\n(D) submitting';
+            }
+        });
+    });
+}
 
 // ===== SETTINGS =====
 
@@ -151,7 +176,10 @@ function initGenerateButton() {
             const formData = new FormData();
             formData.append('apiKey', apiKey);
             formData.append('model', model);
-            formData.append('partType', appState.selectedPart);
+            formData.append('featureMode', appState.featureMode);
+            if (appState.featureMode === 'toeic') {
+                formData.append('partType', appState.selectedPart);
+            }
 
             if (text) {
                 formData.append('text', text);
@@ -192,8 +220,11 @@ function initPushButton() {
         UI.showLoading('Pushing cards to Anki...');
 
         try {
-            const deckName = localStorage.getItem('anki_deck_name') || 'TOEIC Reading';
-            const result = await API.pushToAnki(appState.cards, deckName);
+            const defaultDeckName = appState.featureMode === 'grammar' ? 'Grammar In Use' : 'TOEIC Reading';
+            const deckName = localStorage.getItem('anki_deck_name') || defaultDeckName;
+
+            // Allow pushToAnki to receive featureMode
+            const result = await API.pushToAnki(appState.cards, deckName, appState.featureMode);
             UI.showToast(result.message, 'success', 5000);
         } catch (error) {
             UI.showToast(error.message, 'error', 6000);

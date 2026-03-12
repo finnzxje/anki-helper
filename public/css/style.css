@@ -255,6 +255,41 @@ a:hover {
   color: var(--text-muted);
 }
 
+/* ===== FEATURE SELECTOR ===== */
+
+.feature-selector {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  width: 100%;
+}
+
+.feature-btn {
+  flex: 1;
+  padding: 10px;
+  background: var(--bg-glass);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.feature-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-glass-hover);
+}
+
+.feature-btn.active {
+  background: var(--accent-primary);
+  color: white;
+  border-color: var(--accent-secondary);
+  box-shadow: 0 2px 8px var(--accent-glow);
+}
+
 /* ===== PART SELECTOR ===== */
 
 .part-selector {

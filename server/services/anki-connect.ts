@@ -126,12 +126,74 @@ hr#answer {
     });
 }
 
+export async function ensureClozeModelExists(modelName: string): Promise<void> {
+    const models: string[] = await getModelNames();
+    if (models.includes(modelName)) {
+        return;
+    }
+
+    await invoke('createModel', {
+        modelName,
+        isCloze: true,
+        inOrderFields: ['Text', 'Back Extra'],
+        cardTemplates: [
+            {
+                Name: 'Cloze Card',
+                Front: `<div class="toeic-card">
+  <div class="front-content">{{cloze:Text}}</div>
+</div>`,
+                Back: `<div class="toeic-card">
+  <div class="front-content">{{cloze:Text}}</div>
+  <hr id="answer">
+  {{#Back Extra}}<div class="context"><strong>Explanation:</strong><br>{{Back Extra}}</div>{{/Back Extra}}
+</div>`,
+            },
+        ],
+        css: `.toeic-card {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 20px;
+}
+.front-content {
+  font-size: 20px;
+  font-weight: 600;
+  color: #1a1a2e;
+  margin-bottom: 12px;
+}
+.cloze {
+    font-weight: bold;
+    color: #3182ce;
+}
+.context {
+  background: #f0f4f8;
+  border-left: 4px solid #4a90d9;
+  padding: 10px 14px;
+  margin: 10px 0;
+  border-radius: 4px;
+  font-size: 14px;
+  color: #555;
+}
+hr#answer {
+  border: none;
+  border-top: 2px solid #e2e8f0;
+  margin: 16px 0;
+}`,
+    });
+}
+
 export interface CardToAdd {
-    front: string;
-    back: string;
-    context: string;
-    example: string;
+    front?: string;
+    back?: string;
+    context?: string;
+    example?: string;
     tags: string[];
+
+    // Cloze specific
+    text?: string;
+    backExtra?: string;
 }
 
 export async function addNotes(
@@ -139,21 +201,36 @@ export async function addNotes(
     modelName: string,
     cards: CardToAdd[]
 ): Promise<(number | null)[]> {
-    const notes = cards.map(card => ({
-        deckName,
-        modelName,
-        fields: {
-            Front: card.front,
-            Back: card.back,
-            Context: card.context,
-            Example: card.example,
-        },
-        options: {
-            allowDuplicate: false,
-            duplicateScope: 'deck',
-        },
-        tags: card.tags,
-    }));
+    const notes = cards.map(card => {
+        const isCloze = modelName.toLowerCase().includes('cloze');
+        let fields: Record<string, string> = {};
 
+        if (isCloze) {
+            fields = {
+                'Text': card.text || '',
+                'Back Extra': card.backExtra || '',
+            };
+        } else {
+            fields = {
+                Front: card.front || '',
+                Back: card.back || '',
+                Context: card.context || '',
+                Example: card.example || '',
+            };
+        }
+
+        return {
+            deckName,
+            modelName,
+            fields,
+            options: {
+                allowDuplicate: false,
+                duplicateScope: 'deck',
+            },
+            tags: card.tags,
+        };
+    });
+
+    console.log('Sending notes to Anki:', JSON.stringify(notes, null, 2));
     return invoke('addNotes', { notes });
 }

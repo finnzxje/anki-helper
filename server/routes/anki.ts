@@ -4,6 +4,7 @@ import {
     getDecks,
     ensureDeckExists,
     ensureModelExists,
+    ensureClozeModelExists,
     addNotes,
     CardToAdd,
 } from '../services/anki-connect.js';
@@ -33,21 +34,32 @@ router.get('/decks', async (_req: Request, res: Response): Promise<void> => {
 
 router.post('/push', async (req: Request, res: Response): Promise<void> => {
     try {
-        const { cards, deckName } = req.body as { cards: CardToAdd[]; deckName?: string };
+        const { cards, deckName, featureMode } = req.body as { cards: CardToAdd[]; deckName?: string; featureMode?: 'toeic' | 'grammar' };
 
         if (!cards || !Array.isArray(cards) || cards.length === 0) {
             res.status(400).json({ error: 'No cards to push.' });
             return;
         }
 
+        let actualFeatureMode = featureMode;
+        if (!actualFeatureMode && cards.length > 0) {
+            // Fallback for older frontend scripts that didn't send featureMode
+            actualFeatureMode = cards[0].text !== undefined ? 'grammar' : 'toeic';
+        }
+
         const targetDeck = deckName || DECK_NAME;
+        const targetModel = actualFeatureMode === 'grammar' ? 'Grammar Cloze' : MODEL_NAME;
 
         // Ensure deck and model exist
         await ensureDeckExists(targetDeck);
-        await ensureModelExists(MODEL_NAME);
+        if (actualFeatureMode === 'grammar') {
+            await ensureClozeModelExists(targetModel);
+        } else {
+            await ensureModelExists(targetModel);
+        }
 
         // Add notes
-        const noteIds = await addNotes(targetDeck, MODEL_NAME, cards);
+        const noteIds = await addNotes(targetDeck, targetModel, cards);
 
         const added = noteIds.filter((id: number | null) => id !== null).length;
         const duplicates = noteIds.filter((id: number | null) => id === null).length;
