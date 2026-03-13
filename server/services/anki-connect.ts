@@ -184,7 +184,7 @@ hr#answer {
     });
 }
 
-export async function ensureClozeTypingModelExists(modelName: string): Promise<void> {
+export async function ensureClozeTypingModelV2Exists(modelName: string): Promise<void> {
     const models: string[] = await getModelNames();
     if (models.includes(modelName)) {
         return;
@@ -193,16 +193,18 @@ export async function ensureClozeTypingModelExists(modelName: string): Promise<v
     await invoke('createModel', {
         modelName,
         isCloze: true,
-        inOrderFields: ['Text', 'Back Extra'],
+        inOrderFields: ['Text', 'Back Extra', 'Suggestions'],
         cardTemplates: [
             {
-                Name: 'Cloze Typing Card',
+                Name: 'Cloze Typing Card v2',
                 Front: `<div class="toeic-card">
+  {{#Suggestions}}<div class="context"><strong>Word Bank / Instructions:</strong><br>{{Suggestions}}</div>{{/Suggestions}}
   <div class="front-content">{{cloze:Text}}</div>
   <br>
   {{type:cloze:Text}}
 </div>`,
                 Back: `<div class="toeic-card">
+  {{#Suggestions}}<div class="context"><strong>Word Bank / Instructions:</strong><br>{{Suggestions}}</div>{{/Suggestions}}
   <div class="front-content">{{cloze:Text}}</div>
   <br>
   {{type:cloze:Text}}
@@ -270,6 +272,7 @@ export interface CardToAdd {
     // Cloze specific
     text?: string;
     backExtra?: string;
+    suggestions?: string;
 }
 
 export async function addNotes(
@@ -285,6 +288,7 @@ export async function addNotes(
             fields = {
                 'Text': card.text || '',
                 'Back Extra': card.backExtra || '',
+                'Suggestions': card.suggestions || '',
             };
         } else {
             fields = {

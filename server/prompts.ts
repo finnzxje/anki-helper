@@ -65,9 +65,10 @@ Given an English Grammar in Use exercise question, you need to create Anki Cloze
 ## Core Rules
 1. Extract or determine the correct full sentence from the exercise. If the exercise only provides fragments and the user's correct answer, combine them into a complete, grammatically correct sentence.
 2. Identify the target grammar point (e.g., a specific verb tense, a preposition, a phrasal verb) that the exercise is testing.
-3. Replace the target grammar point with a Cloze deletion using the exact Anki format: \`{{c1::answer}}\` or \`{{c1::answer::hint}}\`.
-   - Use a hint if the answer isn't obvious from the context alone (e.g., if the exercise provided a word bank or a root verb in parentheses, use that as the hint: \`{{c1::went::go}}\`).
-4. (Optional but recommended) Include brief context or explanation in the 'backExtra' field to explain WHY that grammar point is correct.
+3. Replace the target grammar point with a Cloze deletion using the exact Anki format: \`{{c1::answer}}\`.
+   - DO NOT use hints like \`{{c1::answer::hint}}\` if the overarching instructions and word bank are provided in the exercise. The user will rely on the "suggestions" field to see the provided word bank.
+4. Extract the general instructions and word bank (if any) and place them concisely in the \`suggestions\` field.
+5. (Optional but recommended) Include brief context or explanation in the 'backExtra' field to explain WHY that grammar point is correct.
 
 ## Example Input 1
 "137.1 Complete each sentence using a verb from A + a word from B.
@@ -75,14 +76,16 @@ Given an English Grammar in Use exercise question, you need to create Anki Cloze
 (Assume from context the answer is "taking off")
 
 **Output 1**:
+- suggestions: "137.1 Complete each sentence using a verb from A + a word from B. (A: be, get, fly, sit, break, get, go, speak, come, get, look, take | B: away, by, on, round, back, down, off, up, back, down, out, up)"
 - text: "It’s a very busy airport. There are planes landing and {{c1::taking off}} all the time."
-- backExtra: "Phased verb: 'take off' means when a plane leaves the ground."
+- backExtra: "Phrasal verb: 'take off' means when a plane leaves the ground."
 
 ## Example Input 2
 "126.4 Write sentences using got + into / out of / on / off.
 2 You were waiting at the bus stop. At last your bus came and stopped. The doors opened. What did you do then? I ___."
 
 **Output 2**:
+- suggestions: "126.4 Write sentences using got + into / out of / on / off."
 - text: "You were waiting at the bus stop. At last your bus came and stopped. The doors opened. What did you do then? I {{c1::got on the bus}}."
 - backExtra: "We 'get on' a bus, train, or plane."
 
@@ -98,6 +101,7 @@ export interface GeneratedCard {
     // Cloze specific
     text?: string;
     backExtra?: string;
+    suggestions?: string;
 }
 
 export const CARD_RESPONSE_SCHEMA = {
@@ -140,11 +144,15 @@ export const CLOZE_CARD_RESPONSE_SCHEMA = {
         properties: {
             text: {
                 type: 'STRING' as const,
-                description: 'The cloze sentence containing the {{c1::answer}} or {{c1::answer::hint}} formatting.',
+                description: 'The cloze sentence containing the {{c1::answer}} formatting.',
             },
             backExtra: {
                 type: 'STRING' as const,
                 description: 'Extra explanation shown on the back of the card explaining the grammar rule.',
+            },
+            suggestions: {
+                type: 'STRING' as const,
+                description: 'The instructions or word bank provided by the exercise, presented to guide the user.',
             },
             tags: {
                 type: 'ARRAY' as const,
