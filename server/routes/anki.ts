@@ -5,6 +5,7 @@ import {
     ensureDeckExists,
     ensureModelExists,
     ensureClozeModelExists,
+    ensureClozeTypingModelExists,
     addNotes,
     CardToAdd,
 } from '../services/anki-connect.js';
@@ -48,12 +49,12 @@ router.post('/push', async (req: Request, res: Response): Promise<void> => {
         }
 
         const targetDeck = deckName || DECK_NAME;
-        const targetModel = actualFeatureMode === 'grammar' ? 'Grammar Cloze' : MODEL_NAME;
+        const targetModel = actualFeatureMode === 'grammar' ? 'Grammar Cloze Typing' : MODEL_NAME;
 
         // Ensure deck and model exist
         await ensureDeckExists(targetDeck);
         if (actualFeatureMode === 'grammar') {
-            await ensureClozeModelExists(targetModel);
+            await ensureClozeTypingModelExists(targetModel);
         } else {
             await ensureModelExists(targetModel);
         }

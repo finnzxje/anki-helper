@@ -184,6 +184,82 @@ hr#answer {
     });
 }
 
+export async function ensureClozeTypingModelExists(modelName: string): Promise<void> {
+    const models: string[] = await getModelNames();
+    if (models.includes(modelName)) {
+        return;
+    }
+
+    await invoke('createModel', {
+        modelName,
+        isCloze: true,
+        inOrderFields: ['Text', 'Back Extra'],
+        cardTemplates: [
+            {
+                Name: 'Cloze Typing Card',
+                Front: `<div class="toeic-card">
+  <div class="front-content">{{cloze:Text}}</div>
+  <br>
+  {{type:cloze:Text}}
+</div>`,
+                Back: `<div class="toeic-card">
+  <div class="front-content">{{cloze:Text}}</div>
+  <br>
+  {{type:cloze:Text}}
+  <hr id="answer">
+  {{#Back Extra}}<div class="context"><strong>Explanation:</strong><br>{{Back Extra}}</div>{{/Back Extra}}
+</div>`,
+            },
+        ],
+        css: `.toeic-card {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 20px;
+}
+.front-content {
+  font-size: 20px;
+  font-weight: 600;
+  color: #1a1a2e;
+  margin-bottom: 12px;
+}
+.cloze {
+    font-weight: bold;
+    color: #3182ce;
+}
+.context {
+  background: #f0f4f8;
+  border-left: 4px solid #4a90d9;
+  padding: 10px 14px;
+  margin: 10px 0;
+  border-radius: 4px;
+  font-size: 14px;
+  color: #555;
+}
+hr#answer {
+  border: none;
+  border-top: 2px solid #e2e8f0;
+  margin: 16px 0;
+}
+input#typeans {
+    width: 100%;
+    padding: 12px;
+    font-size: 16px;
+    border: 2px solid #e2e8f0;
+    border-radius: 6px;
+    margin-top: 10px;
+    font-family: inherit;
+    text-align: center;
+}
+input#typeans:focus {
+    outline: none;
+    border-color: #3182ce;
+}`,
+    });
+}
+
 export interface CardToAdd {
     front?: string;
     back?: string;
