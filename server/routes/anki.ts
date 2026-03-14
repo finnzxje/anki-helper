@@ -1,4 +1,5 @@
 import { Router, Request, Response } from 'express';
+import crypto from 'crypto';
 import {
     checkConnection,
     getDecks,
@@ -6,6 +7,8 @@ import {
     ensureModelExists,
     ensureClozeModelExists,
     ensureClozeTypingModelV2Exists,
+    ensureCollocationModelExists,
+    storeMediaFile,
     addNotes,
     CardToAdd,
 } from '../services/anki-connect.js';
@@ -14,6 +17,8 @@ const router = Router();
 
 const DECK_NAME = 'TOEIC Reading';
 const MODEL_NAME = 'TOEIC Helper';
+const COLLOCATION_DECK = 'English Collocations';
+const COLLOCATION_MODEL = 'Collocation Cloze Typing';
 
 router.get('/status', async (_req: Request, res: Response): Promise<void> => {
     try {
@@ -35,7 +40,7 @@ router.get('/decks', async (_req: Request, res: Response): Promise<void> => {
 
 router.post('/push', async (req: Request, res: Response): Promise<void> => {
     try {
-        const { cards, deckName, featureMode } = req.body as { cards: CardToAdd[]; deckName?: string; featureMode?: 'toeic' | 'grammar' };
+        const { cards, deckName, featureMode } = req.body as { cards: CardToAdd[]; deckName?: string; featureMode?: 'toeic' | 'grammar' | 'collocation' };
 
         if (!cards || !Array.isArray(cards) || cards.length === 0) {
             res.status(400).json({ error: 'No cards to push.' });
@@ -45,15 +50,40 @@ router.post('/push', async (req: Request, res: Response): Promise<void> => {
         let actualFeatureMode = featureMode;
         if (!actualFeatureMode && cards.length > 0) {
             // Fallback for older frontend scripts that didn't send featureMode
-            actualFeatureMode = cards[0].text !== undefined ? 'grammar' : 'toeic';
+            if (cards[0].meaning !== undefined) {
+                actualFeatureMode = 'collocation';
+            } else if (cards[0].text !== undefined) {
+                actualFeatureMode = 'grammar';
+            } else {
+                actualFeatureMode = 'toeic';
+            }
         }
 
-        const targetDeck = deckName || DECK_NAME;
-        const targetModel = actualFeatureMode === 'grammar' ? 'Grammar Cloze Typing v2' : MODEL_NAME;
+        const isCollocation = actualFeatureMode === 'collocation';
+        const targetDeck = isCollocation ? COLLOCATION_DECK : (deckName || DECK_NAME);
+        const targetModel = isCollocation ? COLLOCATION_MODEL : (actualFeatureMode === 'grammar' ? 'Grammar Cloze Typing v2' : MODEL_NAME);
 
         // Ensure deck and model exist
         await ensureDeckExists(targetDeck);
-        if (actualFeatureMode === 'grammar') {
+        if (isCollocation) {
+            await ensureCollocationModelExists(targetModel);
+
+            // Store audio files in Anki's media collection
+            for (const card of cards) {
+                if (card.collocationAudio) {
+                    const hash = crypto.createHash('md5').update(card.collocationAudio).digest('hex').slice(0, 12);
+                    const filename = `collocation_${hash}.wav`;
+                    await storeMediaFile(filename, card.collocationAudio);
+                    card.collocationAudioFilename = filename;
+                }
+                if (card.sentenceAudio) {
+                    const hash = crypto.createHash('md5').update(card.sentenceAudio).digest('hex').slice(0, 12);
+                    const filename = `sentence_${hash}.wav`;
+                    await storeMediaFile(filename, card.sentenceAudio);
+                    card.sentenceAudioFilename = filename;
+                }
+            }
+        } else if (actualFeatureMode === 'grammar') {
             await ensureClozeTypingModelV2Exists(targetModel);
         } else {
             await ensureModelExists(targetModel);

@@ -92,6 +92,60 @@ Given an English Grammar in Use exercise question, you need to create Anki Cloze
 
 Generate high-quality Cloze cards for every actionable question provided.`;
 
+export const COLLOCATION_PROMPT = `You are an expert English language tutor specializing in collocations. Your job is to analyze a given sentence and collocation, then generate a high-quality Cloze deletion flashcard for learning collocations through active recall.
+
+## Input
+You will receive:
+1. A sentence containing the collocation
+2. The collocation itself
+
+## Task
+Create exactly ONE Anki Cloze card with the following fields:
+
+### text
+The original sentence with the collocation replaced by a Cloze deletion: \`{{c1::collocation}}\`.
+- The cloze must match the exact collocation provided.
+- Keep the rest of the sentence unchanged.
+
+### meaning
+A clear, concise definition of the collocation (1-2 sentences). Explain what it means as a unit, not word-by-word.
+
+### collocationType
+The structural pattern of the collocation. Use one of:
+- "verb + noun" (e.g., make a decision)
+- "adjective + noun" (e.g., heavy rain)
+- "adverb + adjective" (e.g., deeply concerned)
+- "verb + adverb" (e.g., run smoothly)
+- "verb + preposition" (e.g., rely on)
+- "noun + noun" (e.g., traffic jam)
+- "noun + verb" (e.g., time flies)
+- "adjective + preposition" (e.g., keen on)
+
+### alternatives
+Show related or commonly confused collocations. Format with ✅ for correct usage and ❌ for common mistakes. Provide 2-4 items separated by " / ". Example: "✅ make a decision / ❌ do a decision / ✅ reach a decision / ❌ take a decision"
+
+### example
+A DIFFERENT example sentence using the same collocation. It should be natural, realistic, and ideally in a professional/business context.
+
+### tags
+An array of tags. Always include "collocation" and a tag for the collocation type (e.g., "verb_noun", "adjective_noun").
+
+## Example
+
+**Input:**
+- Sentence: "The manager needs to make a decision before Friday."
+- Collocation: "make a decision"
+
+**Output:**
+- text: "The manager needs to {{c1::make a decision}} before Friday."
+- meaning: "To decide on something; to come to a conclusion after considering the options."
+- collocationType: "verb + noun"
+- alternatives: "✅ make a decision / ❌ do a decision / ✅ reach a decision / ✅ come to a decision"
+- example: "We need to make a decision about the new supplier by next week."
+- tags: ["collocation", "verb_noun"]
+
+Generate exactly ONE card.`;
+
 export interface GeneratedCard {
     front?: string;
     back?: string;
@@ -103,6 +157,13 @@ export interface GeneratedCard {
     text?: string;
     backExtra?: string;
     suggestions?: string;
+
+    // Collocation specific
+    meaning?: string;
+    collocationType?: string;
+    alternatives?: string;
+    collocationAudio?: string; // base64 WAV
+    sentenceAudio?: string; // base64 WAV
 }
 
 export const CARD_RESPONSE_SCHEMA = {
@@ -164,5 +225,42 @@ export const CLOZE_CARD_RESPONSE_SCHEMA = {
             },
         },
         required: ['text', 'backExtra', 'tags'],
+    },
+};
+
+export const COLLOCATION_CARD_RESPONSE_SCHEMA = {
+    type: 'ARRAY' as const,
+    items: {
+        type: 'OBJECT' as const,
+        properties: {
+            text: {
+                type: 'STRING' as const,
+                description: 'The cloze sentence with the collocation replaced by {{c1::collocation}}.',
+            },
+            meaning: {
+                type: 'STRING' as const,
+                description: 'A clear, concise definition of the collocation.',
+            },
+            collocationType: {
+                type: 'STRING' as const,
+                description: 'The structural pattern, e.g. "verb + noun", "adjective + noun".',
+            },
+            alternatives: {
+                type: 'STRING' as const,
+                description: 'Related or commonly confused collocations with ✅/❌ markers.',
+            },
+            example: {
+                type: 'STRING' as const,
+                description: 'A different example sentence using the same collocation.',
+            },
+            tags: {
+                type: 'ARRAY' as const,
+                items: {
+                    type: 'STRING' as const,
+                },
+                description: 'Tags for the card, e.g. ["collocation", "verb_noun"]',
+            },
+        },
+        required: ['text', 'meaning', 'collocationType', 'alternatives', 'example', 'tags'],
     },
 };

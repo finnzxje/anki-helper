@@ -47,6 +47,7 @@
           <div class="feature-selector">
             <button class="feature-btn active" data-feature="toeic">TOEIC Reading</button>
             <button class="feature-btn" data-feature="grammar">Grammar In Use</button>
+            <button class="feature-btn" data-feature="collocation">Collocations</button>
           </div>
           <div class="part-selector">
             <button class="part-btn active" data-part="part5">Part 5</button>
@@ -61,6 +62,11 @@
             placeholder="Paste your TOEIC question here...&#10;&#10;Example:&#10;The company's new policy requires all employees to ______ their timesheets by Friday.&#10;(A) submit&#10;(B) submits&#10;(C) submitted&#10;(D) submitting"
             rows="8"
           ></textarea>
+
+          <div class="collocation-input-group" id="collocation-input-group" hidden>
+            <label for="collocation-input" class="collocation-label">Collocation in the sentence</label>
+            <input type="text" id="collocation-input" class="collocation-input" placeholder="e.g. make a decision">
+          </div>
 
           <div class="image-upload" id="image-upload-area">
             <input type="file" id="image-input" accept="image/*" hidden>

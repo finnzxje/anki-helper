@@ -25,11 +25,11 @@ const API = {
         return data.cards;
     },
 
-    async pushToAnki(cards, deckName) {
+    async pushToAnki(cards, deckName, featureMode) {
         const response = await fetch('/api/anki/push', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ cards, deckName }),
+            body: JSON.stringify({ cards, deckName, featureMode }),
         });
 
         const data = await response.json();

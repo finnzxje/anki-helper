@@ -35,6 +35,7 @@ const UI = {
     if (tag.includes('grammar')) return 'tag-grammar';
     if (tag.includes('pattern')) return 'tag-pattern';
     if (tag.includes('comprehension')) return 'tag-comprehension';
+    if (tag.includes('collocation')) return 'tag-collocation';
     if (tag.includes('part')) return 'tag-part';
     return 'tag-part';
   },
@@ -49,10 +50,60 @@ const UI = {
       .map(tag => `<span class="tag ${this.getTagClass(tag)}">${this.getTagLabel(tag)}</span>`)
       .join('');
 
+    const isCollocation = !!card.meaning;
     const isCloze = !!card.text;
 
     let cardBodyHtml = '';
-    if (isCloze) {
+    if (isCollocation) {
+      // Audio buttons
+      let audioHtml = '';
+      if (card.collocationAudio || card.sentenceAudio) {
+        audioHtml = '<div class="audio-controls">';
+        if (card.collocationAudio) {
+          audioHtml += `
+            <button class="audio-btn" data-audio="${card.collocationAudio}" title="Play collocation audio">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              🔊 Collocation
+            </button>`;
+        }
+        if (card.sentenceAudio) {
+          audioHtml += `
+            <button class="audio-btn" data-audio="${card.sentenceAudio}" title="Play sentence audio">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              🔊 Sentence
+            </button>`;
+        }
+        audioHtml += '</div>';
+      }
+
+      cardBodyHtml = `
+          <div class="card-field card-field-text">
+            <div class="card-field-label">Cloze Text</div>
+            <div class="card-field-value" contenteditable="true" data-field="text" data-index="${index}">${this.escapeHtml(card.text)}</div>
+          </div>
+          ${audioHtml}
+          <div class="card-field card-field-meaning">
+            <div class="card-field-label">📖 Meaning</div>
+            <div class="card-field-value" contenteditable="true" data-field="meaning" data-index="${index}">${this.escapeHtml(card.meaning || '')}</div>
+          </div>
+          <div class="card-field card-field-type">
+            <div class="card-field-label">🏷️ Collocation Type</div>
+            <div class="card-field-value" contenteditable="true" data-field="collocationType" data-index="${index}">${this.escapeHtml(card.collocationType || '')}</div>
+          </div>
+          <div class="card-field card-field-alternatives">
+            <div class="card-field-label">🔄 Alternatives</div>
+            <div class="card-field-value" contenteditable="true" data-field="alternatives" data-index="${index}">${this.escapeHtml(card.alternatives || '')}</div>
+          </div>
+          <div class="card-field card-field-example">
+            <div class="card-field-label">💡 Example</div>
+            <div class="card-field-value" contenteditable="true" data-field="example" data-index="${index}">${this.escapeHtml(card.example || '')}</div>
+          </div>
+            `;
+    } else if (isCloze) {
       let suggestionsHtml = '';
       if (card.suggestions) {
         suggestionsHtml = `
@@ -146,6 +197,42 @@ const UI = {
         }
       });
     });
+
+    // Attach audio play listeners
+    container.querySelectorAll('.audio-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const audioData = e.currentTarget.dataset.audio;
+        if (audioData) {
+          this.playAudio(audioData, e.currentTarget);
+        }
+      });
+    });
+  },
+
+  playAudio(base64WavData, buttonEl) {
+    try {
+      const audio = new Audio(`data:audio/wav;base64,${base64WavData}`);
+
+      // Visual feedback
+      if (buttonEl) {
+        buttonEl.classList.add('playing');
+        audio.addEventListener('ended', () => {
+          buttonEl.classList.remove('playing');
+        });
+        audio.addEventListener('error', () => {
+          buttonEl.classList.remove('playing');
+        });
+      }
+
+      audio.play().catch(err => {
+        console.error('Audio playback error:', err);
+        this.showToast('Failed to play audio.', 'error');
+        if (buttonEl) buttonEl.classList.remove('playing');
+      });
+    } catch (err) {
+      console.error('Audio creation error:', err);
+      this.showToast('Failed to play audio.', 'error');
+    }
   },
 
   escapeHtml(text) {

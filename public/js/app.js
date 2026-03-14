@@ -1,7 +1,7 @@
 // Main application logic
 
 window.appState = {
-    featureMode: 'toeic', // 'toeic' or 'grammar'
+    featureMode: 'toeic', // 'toeic', 'grammar', or 'collocation'
     selectedPart: 'part5',
     cards: [],
     imageFile: null,
@@ -29,6 +29,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 function initFeatureSelector() {
     const partSelectorEl = document.querySelector('.part-selector');
     const questionTextEl = document.getElementById('question-text');
+    const imageUploadEl = document.getElementById('image-upload-area');
+    const collocationInputEl = document.getElementById('collocation-input-group');
 
     document.querySelectorAll('.feature-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -38,10 +40,21 @@ function initFeatureSelector() {
 
             if (appState.featureMode === 'grammar') {
                 partSelectorEl.style.display = 'none';
-                questionTextEl.placeholder = 'Paste your English Grammar in Use questions here...\n\nExample:\n137.1 Complete each sentence using a verb from A + a word from B.\n3 It’s a very busy airport. There are planes landing and ___ all the time.';
+                imageUploadEl.hidden = false;
+                collocationInputEl.hidden = true;
+                questionTextEl.placeholder = 'Paste your English Grammar in Use questions here...\n\nExample:\n137.1 Complete each sentence using a verb from A + a word from B.\n3 It\'s a very busy airport. There are planes landing and ___ all the time.';
+            } else if (appState.featureMode === 'collocation') {
+                partSelectorEl.style.display = 'none';
+                imageUploadEl.hidden = true;
+                collocationInputEl.hidden = false;
+                questionTextEl.placeholder = 'Enter the sentence containing the collocation...\n\nExample:\nThe manager needs to make a decision before Friday.';
+                questionTextEl.rows = 4;
             } else {
                 partSelectorEl.style.display = 'flex';
+                imageUploadEl.hidden = false;
+                collocationInputEl.hidden = true;
                 questionTextEl.placeholder = 'Paste your TOEIC question here...\n\nExample:\nThe company\'s new policy requires all employees to ______ their timesheets by Friday.\n(A) submit\n(B) submits\n(C) submitted\n(D) submitting';
+                questionTextEl.rows = 8;
             }
         });
     });
@@ -170,7 +183,18 @@ function initGenerateButton() {
             return;
         }
 
-        UI.showLoading('Analyzing question and generating cards...');
+        if (appState.featureMode === 'collocation') {
+            const collocation = document.getElementById('collocation-input').value.trim();
+            if (!collocation) {
+                UI.showToast('Please enter the collocation.', 'error');
+                return;
+            }
+        }
+
+        const loadingText = appState.featureMode === 'collocation'
+            ? 'Generating collocation card & TTS audio...'
+            : 'Analyzing question and generating cards...';
+        UI.showLoading(loadingText);
 
         try {
             const formData = new FormData();
@@ -183,6 +207,11 @@ function initGenerateButton() {
 
             if (text) {
                 formData.append('text', text);
+            }
+
+            if (appState.featureMode === 'collocation') {
+                const collocation = document.getElementById('collocation-input').value.trim();
+                formData.append('collocation', collocation);
             }
 
             if (appState.imageFile) {
@@ -220,10 +249,15 @@ function initPushButton() {
         UI.showLoading('Pushing cards to Anki...');
 
         try {
-            const defaultDeckName = appState.featureMode === 'grammar' ? 'Grammar In Use' : 'TOEIC Reading';
-            const deckName = localStorage.getItem('anki_deck_name') || defaultDeckName;
+            let deckName;
+            if (appState.featureMode === 'collocation') {
+                deckName = 'English Collocations';
+            } else if (appState.featureMode === 'grammar') {
+                deckName = 'Grammar In Use';
+            } else {
+                deckName = localStorage.getItem('anki_deck_name') || 'TOEIC Reading';
+            }
 
-            // Allow pushToAnki to receive featureMode
             const result = await API.pushToAnki(appState.cards, deckName, appState.featureMode);
             UI.showToast(result.message, 'success', 5000);
         } catch (error) {

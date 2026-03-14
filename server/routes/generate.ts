@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import multer from 'multer';
 import { generateCards, GenerateCardsOptions } from '../services/gemini.js';
+import { generateTTSAudio } from '../services/tts.js';
 
 const router = Router();
 
@@ -18,7 +19,7 @@ const upload = multer({
 
 router.post('/', upload.single('image'), async (req: Request, res: Response): Promise<void> => {
     try {
-        const { text, partType, model, apiKey: bodyApiKey, featureMode } = req.body;
+        const { text, partType, model, apiKey: bodyApiKey, featureMode, collocation } = req.body;
         const apiKey = bodyApiKey || process.env.GEMINI_API_KEY;
 
         if (!apiKey) {
@@ -36,12 +37,18 @@ router.post('/', upload.single('image'), async (req: Request, res: Response): Pr
             return;
         }
 
+        if (featureMode === 'collocation' && !collocation) {
+            res.status(400).json({ error: 'Please provide the collocation.' });
+            return;
+        }
+
         const options: GenerateCardsOptions = {
             apiKey,
             model: model || process.env.GEMINI_MODEL || 'gemini-3-flash-preview',
             text: text || undefined,
             partType: partType as 'part5' | 'part6' | 'part7',
-            featureMode: featureMode === 'grammar' ? 'grammar' : 'toeic',
+            featureMode: featureMode === 'grammar' ? 'grammar' : featureMode === 'collocation' ? 'collocation' : 'toeic',
+            collocation: collocation || undefined,
         };
 
         if (req.file) {
@@ -50,6 +57,26 @@ router.post('/', upload.single('image'), async (req: Request, res: Response): Pr
         }
 
         const cards = await generateCards(options);
+
+        // For collocation mode, generate TTS audio for each card
+        if (featureMode === 'collocation' && cards.length > 0) {
+            try {
+                const [collocationAudio, sentenceAudio] = await Promise.all([
+                    generateTTSAudio(apiKey, collocation),
+                    generateTTSAudio(apiKey, text),
+                ]);
+
+                // Attach audio to all cards (typically just 1 card)
+                for (const card of cards) {
+                    card.collocationAudio = collocationAudio;
+                    card.sentenceAudio = sentenceAudio;
+                }
+            } catch (ttsError: any) {
+                console.error('TTS generation error (non-fatal):', ttsError.message);
+                // Don't fail the whole request if TTS fails — card is still usable
+            }
+        }
+
         res.json({ cards });
     } catch (error: any) {
         console.error('Card generation error:', error);
@@ -60,3 +87,4 @@ router.post('/', upload.single('image'), async (req: Request, res: Response): Pr
 });
 
 export default router;
+

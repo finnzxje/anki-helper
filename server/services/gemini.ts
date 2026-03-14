@@ -4,6 +4,8 @@ import {
   CARD_RESPONSE_SCHEMA,
   GRAMMAR_CLOZE_PROMPT,
   CLOZE_CARD_RESPONSE_SCHEMA,
+  COLLOCATION_PROMPT,
+  COLLOCATION_CARD_RESPONSE_SCHEMA,
   GeneratedCard,
 } from "../prompts.js";
 
@@ -25,7 +27,8 @@ export interface GenerateCardsOptions {
   imageBase64?: string;
   imageMimeType?: string;
   partType?: "part5" | "part6" | "part7";
-  featureMode: "toeic" | "grammar";
+  featureMode: "toeic" | "grammar" | "collocation";
+  collocation?: string;
 }
 
 export async function generateCards(
@@ -36,17 +39,31 @@ export async function generateCards(
   const ai = getClient(apiKey);
 
   const isGrammar = options.featureMode === "grammar";
+  const isCollocation = options.featureMode === "collocation";
 
-  const partLabel =
-    partType === "part5"
-      ? "Part 5 (Incomplete Sentences)"
-      : partType === "part6"
-        ? "Part 6 (Text Completion)"
-        : "Part 7 (Reading Comprehension)";
+  let systemPrompt: string;
+  let responseSchema: any;
+  let userMessage: string;
 
-  const userMessage = isGrammar
-    ? `This is an English Grammar in Use exercise. Please analyze it and generate Cloze flashcards.\n\n${text ? `Exercise:\n${text}` : "See the attached image for the exercise."}`
-    : `This is a TOEIC ${partLabel} question. Please analyze it and generate flashcards.\n\n${text ? `Question/Passage:\n${text}` : "See the attached image for the question."}`;
+  if (isCollocation) {
+    systemPrompt = COLLOCATION_PROMPT;
+    responseSchema = COLLOCATION_CARD_RESPONSE_SCHEMA;
+    userMessage = `Sentence: "${text}"\nCollocation: "${options.collocation}"`;
+  } else if (isGrammar) {
+    systemPrompt = GRAMMAR_CLOZE_PROMPT;
+    responseSchema = CLOZE_CARD_RESPONSE_SCHEMA;
+    userMessage = `This is an English Grammar in Use exercise. Please analyze it and generate Cloze flashcards.\n\n${text ? `Exercise:\n${text}` : "See the attached image for the exercise."}`;
+  } else {
+    systemPrompt = TOEIC_CARD_GENERATION_PROMPT;
+    responseSchema = CARD_RESPONSE_SCHEMA;
+    const partLabel =
+      partType === "part5"
+        ? "Part 5 (Incomplete Sentences)"
+        : partType === "part6"
+          ? "Part 6 (Text Completion)"
+          : "Part 7 (Reading Comprehension)";
+    userMessage = `This is a TOEIC ${partLabel} question. Please analyze it and generate flashcards.\n\n${text ? `Question/Passage:\n${text}` : "See the attached image for the question."}`;
+  }
 
   const contents: any[] = [];
 
@@ -65,9 +82,9 @@ export async function generateCards(
     model,
     contents: [{ role: "user", parts: contents }],
     config: {
-      systemInstruction: isGrammar ? GRAMMAR_CLOZE_PROMPT : TOEIC_CARD_GENERATION_PROMPT,
+      systemInstruction: systemPrompt,
       responseMimeType: "application/json",
-      responseSchema: isGrammar ? CLOZE_CARD_RESPONSE_SCHEMA : CARD_RESPONSE_SCHEMA,
+      responseSchema,
     },
   });
 
@@ -77,6 +94,14 @@ export async function generateCards(
   }
 
   const cards: GeneratedCard[] = JSON.parse(responseText);
+
+  if (isCollocation) {
+    const collocationTag = "collocation";
+    return cards.map((card) => ({
+      ...card,
+      tags: card.tags.includes(collocationTag) ? card.tags : [...card.tags, collocationTag],
+    }));
+  }
 
   if (isGrammar) {
     const grammarTag = `grammar_in_use`;

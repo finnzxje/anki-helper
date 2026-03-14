@@ -262,6 +262,118 @@ input#typeans:focus {
     });
 }
 
+export async function ensureCollocationModelExists(modelName: string): Promise<void> {
+    const models: string[] = await getModelNames();
+    if (models.includes(modelName)) {
+        return;
+    }
+
+    await invoke('createModel', {
+        modelName,
+        isCloze: true,
+        inOrderFields: ['Text', 'Meaning', 'Collocation Type', 'Alternatives', 'Example', 'CollocationAudio', 'SentenceAudio'],
+        cardTemplates: [
+            {
+                Name: 'Collocation Cloze Typing Card',
+                Front: `<div class="collocation-card">
+  <div class="front-content">{{cloze:Text}}</div>
+  <br>
+  {{type:cloze:Text}}
+</div>`,
+                Back: `<div class="collocation-card">
+  <div class="front-content">{{cloze:Text}}</div>
+  <br>
+  {{type:cloze:Text}}
+  <hr id="answer">
+  <div class="audio-section">
+    {{#CollocationAudio}}<div class="audio-item">🔊 Collocation: {{CollocationAudio}}</div>{{/CollocationAudio}}
+    {{#SentenceAudio}}<div class="audio-item">🔊 Sentence: {{SentenceAudio}}</div>{{/SentenceAudio}}
+  </div>
+  {{#Meaning}}<div class="info-box meaning-box"><strong>📖 Meaning:</strong><br>{{Meaning}}</div>{{/Meaning}}
+  {{#Collocation Type}}<div class="info-box type-box"><strong>🏷️ Type:</strong> {{Collocation Type}}</div>{{/Collocation Type}}
+  {{#Alternatives}}<div class="info-box alternatives-box"><strong>🔄 Alternatives:</strong><br>{{Alternatives}}</div>{{/Alternatives}}
+  {{#Example}}<div class="info-box example-box"><strong>💡 Example:</strong><br>{{Example}}</div>{{/Example}}
+</div>`,
+            },
+        ],
+        css: `.collocation-card {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 20px;
+}
+.front-content {
+  font-size: 20px;
+  font-weight: 600;
+  color: #1a1a2e;
+  margin-bottom: 12px;
+}
+.cloze {
+  font-weight: bold;
+  color: #3182ce;
+}
+.audio-section {
+  margin: 12px 0;
+}
+.audio-item {
+  margin: 6px 0;
+  font-size: 15px;
+}
+.info-box {
+  padding: 10px 14px;
+  margin: 10px 0;
+  border-radius: 4px;
+  font-size: 14px;
+  color: #555;
+}
+.meaning-box {
+  background: #f0f4f8;
+  border-left: 4px solid #4a90d9;
+}
+.type-box {
+  background: #f5f0ff;
+  border-left: 4px solid #8b5cf6;
+}
+.alternatives-box {
+  background: #fff8f0;
+  border-left: 4px solid #f59e0b;
+}
+.example-box {
+  background: #f0faf0;
+  border-left: 4px solid #48bb78;
+  font-style: italic;
+}
+hr#answer {
+  border: none;
+  border-top: 2px solid #e2e8f0;
+  margin: 16px 0;
+}
+input#typeans {
+  width: 100%;
+  padding: 12px;
+  font-size: 16px;
+  border: 2px solid #e2e8f0;
+  border-radius: 6px;
+  margin-top: 10px;
+  font-family: inherit;
+  text-align: center;
+}
+input#typeans:focus {
+  outline: none;
+  border-color: #3182ce;
+}`,
+    });
+}
+
+export async function storeMediaFile(filename: string, base64Data: string): Promise<string> {
+    return invoke('storeMediaFile', {
+        filename,
+        data: base64Data,
+    });
+}
+
 export interface CardToAdd {
     front?: string;
     back?: string;
@@ -273,6 +385,15 @@ export interface CardToAdd {
     text?: string;
     backExtra?: string;
     suggestions?: string;
+
+    // Collocation specific
+    meaning?: string;
+    collocationType?: string;
+    alternatives?: string;
+    collocationAudio?: string;
+    sentenceAudio?: string;
+    collocationAudioFilename?: string;
+    sentenceAudioFilename?: string;
 }
 
 export async function addNotes(
@@ -282,9 +403,20 @@ export async function addNotes(
 ): Promise<(number | null)[]> {
     const notes = cards.map(card => {
         const isCloze = modelName.toLowerCase().includes('cloze');
+        const isCollocation = modelName.toLowerCase().includes('collocation');
         let fields: Record<string, string> = {};
 
-        if (isCloze) {
+        if (isCollocation) {
+            fields = {
+                'Text': card.text || '',
+                'Meaning': card.meaning || '',
+                'Collocation Type': card.collocationType || '',
+                'Alternatives': card.alternatives || '',
+                'Example': card.example || '',
+                'CollocationAudio': card.collocationAudioFilename ? `[sound:${card.collocationAudioFilename}]` : '',
+                'SentenceAudio': card.sentenceAudioFilename ? `[sound:${card.sentenceAudioFilename}]` : '',
+            };
+        } else if (isCloze) {
             fields = {
                 'Text': card.text || '',
                 'Back Extra': card.backExtra || '',
