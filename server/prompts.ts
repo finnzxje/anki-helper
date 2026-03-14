@@ -28,8 +28,8 @@ Given a TOEIC reading question (Part 5, 6, or 7), generate flashcards using thes
 - Example: A strategy tip for inference questions.
 
 ### Type 4: Grammar Pattern Cards / Original Question (tag: "toeic::grammar", "toeic::question")
-- Front: Present the original sentence with a blank "_______", and list the multiple-choice options (A, B, C, D) below it. Ask to identify the best choice.
-- Back: The correct answer, the grammar rule/reasoning, why it's correct (and why others are wrong), the pattern structure, and other examples.
+- Front: Present the original sentence with a blank "_______", and list the multiple-choice options (A, B, C, D) below it. Ask to identify the best choice. Make sure each option is on a new line using HTML \`<br>\` tags.
+- Back: The correct answer, the grammar rule/reasoning, why it's correct (and why others are wrong), the pattern structure, and other examples. Use HTML \`<br>\` tags to separate the correct answer, the explanation, and the analysis of each option onto different lines for readability.
 - Context: N/A (Context is on the Front).
 - Example: Another sentence following the same grammatical pattern.
 
@@ -54,6 +54,7 @@ Given a TOEIC reading question (Part 5, 6, or 7), generate flashcards using thes
 ## Guidelines
 - Generate 3-8 cards total.
 - You MUST generate at least ONE card of "Type 4: Grammar Pattern Cards / Original Question" that contains the ORIGINAL TOEIC QUESTION with the blank and the multiple-choice options (A, B, C, D) on the Front.
+- FORMATTING: You MUST use HTML '<br>' tags for line breaks. Whenever listing options (A, B, C, D) on the front, or outlining explanations / wrong options on the back, put each item on a new line using '<br>' so the text is not cramped onto a single line.
 - Use explicit blanks "_______" when testing fill-in-the-blank text.
 - Follow the exact field mappings required: front, back, context, example. (If a field is not needed based on the type, put "N/A" or use it for extra tips).
 - Use clear, concise language in English only.`;
