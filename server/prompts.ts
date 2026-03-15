@@ -110,6 +110,9 @@ The original sentence with the collocation replaced by a Cloze deletion: \`{{c1:
 ### meaning
 A clear, concise definition of the collocation (1-2 sentences). Explain what it means as a unit, not word-by-word.
 
+### ipa
+The International Phonetic Alphabet (IPA) pronunciation of the collocation. Use standard IPA symbols (e.g., /meɪk ə dɪˈsɪʒn/ for "make a decision").
+
 ### collocationType
 The structural pattern of the collocation. Use one of:
 - "verb + noun" (e.g., make a decision)
@@ -139,6 +142,7 @@ An array of tags. Always include "collocation" and a tag for the collocation typ
 **Output:**
 - text: "The manager needs to {{c1::make a decision}} before Friday."
 - meaning: "To decide on something; to come to a conclusion after considering the options."
+- ipa: "/meɪk ə dɪˈsɪʒn/"
 - collocationType: "verb + noun"
 - alternatives: "✅ make a decision / ❌ do a decision / ✅ reach a decision / ✅ come to a decision"
 - example: "We need to make a decision about the new supplier by next week."
@@ -160,6 +164,7 @@ export interface GeneratedCard {
 
     // Collocation specific
     meaning?: string;
+    ipa?: string;
     collocationType?: string;
     alternatives?: string;
     hint?: string; // first-letter pattern, e.g. "m___ a d_______"
@@ -242,6 +247,10 @@ export const COLLOCATION_CARD_RESPONSE_SCHEMA = {
                 type: 'STRING' as const,
                 description: 'A clear, concise definition of the collocation.',
             },
+            ipa: {
+                type: 'STRING' as const,
+                description: 'The International Phonetic Alphabet (IPA) pronunciation of the collocation.',
+            },
             collocationType: {
                 type: 'STRING' as const,
                 description: 'The structural pattern, e.g. "verb + noun", "adjective + noun".',
@@ -262,6 +271,6 @@ export const COLLOCATION_CARD_RESPONSE_SCHEMA = {
                 description: 'Tags for the card, e.g. ["collocation", "verb_noun"]',
             },
         },
-        required: ['text', 'meaning', 'collocationType', 'alternatives', 'example', 'tags'],
+        required: ['text', 'meaning', 'ipa', 'collocationType', 'alternatives', 'example', 'tags'],
     },
 };

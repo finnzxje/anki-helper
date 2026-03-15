@@ -271,10 +271,10 @@ export async function ensureCollocationModelExists(modelName: string): Promise<v
   await invoke('createModel', {
     modelName,
     isCloze: true,
-    inOrderFields: ['Text', 'Hint', 'Meaning', 'Collocation Type', 'Alternatives', 'Example', 'CollocationAudio', 'SentenceAudio'],
+    inOrderFields: ['Text', 'Hint', 'Meaning', 'IPA', 'Collocation Type', 'Alternatives', 'Example', 'CollocationAudio', 'SentenceAudio'],
     cardTemplates: [
       {
-        Name: 'Collocation Cloze Typing Card v2',
+        Name: 'Collocation Cloze Typing Card v3',
         Front: `<div class="collocation-card">
   <div class="front-content">{{cloze:Text}}</div>
   {{#Hint}}<div class="hint-section">
@@ -295,6 +295,7 @@ export async function ensureCollocationModelExists(modelName: string): Promise<v
     {{#CollocationAudio}}<div class="audio-item">🔊 Collocation: {{CollocationAudio}}</div>{{/CollocationAudio}}
     {{#SentenceAudio}}<div class="audio-item">🔊 Sentence: {{SentenceAudio}}</div>{{/SentenceAudio}}
   </div>
+  {{#IPA}}<div class="info-box ipa-box"><strong>🗣️ Pronunciation:</strong> {{IPA}}</div>{{/IPA}}
   {{#Meaning}}<div class="info-box meaning-box"><strong>📖 Meaning:</strong><br>{{Meaning}}</div>{{/Meaning}}
   {{#Collocation Type}}<div class="info-box type-box"><strong>🏷️ Type:</strong> {{Collocation Type}}</div>{{/Collocation Type}}
   {{#Alternatives}}<div class="info-box alternatives-box"><strong>🔄 Alternatives:</strong><br>{{Alternatives}}</div>{{/Alternatives}}
@@ -333,6 +334,11 @@ export async function ensureCollocationModelExists(modelName: string): Promise<v
   border-radius: 4px;
   font-size: 14px;
   color: #555;
+}
+.ipa-box {
+  background: #f8fafc;
+  border-left: 4px solid #94a3b8;
+  font-family: 'Arial', sans-serif; /* Fallback for IPA characters */
 }
 .meaning-box {
   background: #f0f4f8;
@@ -420,6 +426,7 @@ export interface CardToAdd {
 
   // Collocation specific
   meaning?: string;
+  ipa?: string;
   collocationType?: string;
   alternatives?: string;
   hint?: string;
@@ -444,6 +451,7 @@ export async function addNotes(
         'Text': card.text || '',
         'Hint': card.hint || '',
         'Meaning': card.meaning || '',
+        'IPA': card.ipa || '',
         'Collocation Type': card.collocationType || '',
         'Alternatives': card.alternatives || '',
         'Example': card.example || '',

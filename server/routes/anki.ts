@@ -18,7 +18,7 @@ const router = Router();
 const DECK_NAME = 'TOEIC Reading';
 const MODEL_NAME = 'TOEIC Helper';
 const COLLOCATION_DECK = 'English Collocations';
-const COLLOCATION_MODEL = 'Collocation Cloze Typing v2';
+const COLLOCATION_MODEL = 'Collocation Cloze Typing v3';
 
 router.get('/status', async (_req: Request, res: Response): Promise<void> => {
     try {

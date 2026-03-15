@@ -90,6 +90,10 @@ const UI = {
             <div class="card-field-value hint-value" contenteditable="true" data-field="hint" data-index="${index}">${this.escapeHtml(card.hint || '')}</div>
           </div>
           ${audioHtml}
+          <div class="card-field card-field-ipa">
+            <div class="card-field-label">🗣️ Pronunciation (IPA)</div>
+            <div class="card-field-value" contenteditable="true" data-field="ipa" data-index="${index}">${this.escapeHtml(card.ipa || '')}</div>
+          </div>
           <div class="card-field card-field-meaning">
             <div class="card-field-label">📖 Meaning</div>
             <div class="card-field-value" contenteditable="true" data-field="meaning" data-index="${index}">${this.escapeHtml(card.meaning || '')}</div>
