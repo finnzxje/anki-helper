@@ -103,9 +103,14 @@ You will receive:
 Create exactly ONE Anki Cloze card with the following fields:
 
 ### text
-The original sentence with the collocation replaced by a Cloze deletion: \`{{c1::collocation}}\`.
-- The cloze must match the exact collocation provided.
-- Keep the rest of the sentence unchanged.
+The original sentence with each word of the collocation replaced by an individual Cloze deletion marker at its exact position in the sentence.
+
+**Rules:**
+- Each word of the collocation gets its own \`{{c1::word}}\` marker, placed exactly where that word appears in the sentence.
+- Do NOT group all collocation words together into a single marker — keep them at their natural positions.
+- If the collocation words are adjacent (e.g., "make a decision"), they appear together: \`{{c1::make}} {{c1::a}} {{c1::decision}}\`
+- If the collocation words are split by other words (e.g., "placed ... gently" in "He placed the vase gently"), place each marker independently: \`He {{c1::placed}} the vase {{c1::gently}} on the ledge.\`
+- Keep all non-collocation words unchanged.
 
 ### meaning
 A clear, concise definition of the collocation (1-2 sentences). Explain what it means as a unit, not word-by-word.
@@ -133,14 +138,20 @@ A DIFFERENT example sentence using the same collocation. It should be natural, r
 ### tags
 An array of tags. Always include "collocation" and a tag for the collocation type (e.g., "verb_noun", "adjective_noun").
 
-## Example
+## Examples
 
-**Input:**
+**Example 1 — adjacent collocation:**
 - Sentence: "The manager needs to make a decision before Friday."
 - Collocation: "make a decision"
+- text: "The manager needs to {{c1::make}} a {{c1::decision}} before Friday."
 
-**Output:**
-- text: "The manager needs to {{c1::make a decision}} before Friday."
+**Example 2 — split collocation (words separated by other words):**
+- Sentence: "He placed the beautiful vase gently on the window ledge."
+- Collocation: "placed gently" (verb + adverb, where "gently" modifies "placed")
+- text: "He {{c1::placed}} the beautiful vase {{c1::gently}} on the window ledge."
+
+**Full Example 1 output:**
+- text: "The manager needs to {{c1::make}} a {{c1::decision}} before Friday."
 - meaning: "To decide on something; to come to a conclusion after considering the options."
 - ipa: "/meɪk ə dɪˈsɪʒn/"
 - collocationType: "verb + noun"
