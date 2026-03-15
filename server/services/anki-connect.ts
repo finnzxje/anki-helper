@@ -2,85 +2,85 @@ const ANKI_CONNECT_URL = 'http://127.0.0.1:8765';
 const ANKI_CONNECT_VERSION = 6;
 
 interface AnkiConnectRequest {
-    action: string;
-    version: number;
-    params?: Record<string, any>;
+  action: string;
+  version: number;
+  params?: Record<string, any>;
 }
 
 interface AnkiConnectResponse {
-    result: any;
-    error: string | null;
+  result: any;
+  error: string | null;
 }
 
 async function invoke(action: string, params?: Record<string, any>): Promise<any> {
-    const request: AnkiConnectRequest = {
-        action,
-        version: ANKI_CONNECT_VERSION,
-        ...(params && { params }),
-    };
+  const request: AnkiConnectRequest = {
+    action,
+    version: ANKI_CONNECT_VERSION,
+    ...(params && { params }),
+  };
 
-    const response = await fetch(ANKI_CONNECT_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(request),
-    });
+  const response = await fetch(ANKI_CONNECT_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(request),
+  });
 
-    const data: AnkiConnectResponse = await response.json();
+  const data: AnkiConnectResponse = await response.json();
 
-    if (data.error) {
-        throw new Error(`AnkiConnect error: ${data.error}`);
-    }
+  if (data.error) {
+    throw new Error(`AnkiConnect error: ${data.error}`);
+  }
 
-    return data.result;
+  return data.result;
 }
 
 export async function checkConnection(): Promise<boolean> {
-    try {
-        await invoke('version');
-        return true;
-    } catch {
-        return false;
-    }
+  try {
+    await invoke('version');
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export async function getDecks(): Promise<string[]> {
-    return invoke('deckNames');
+  return invoke('deckNames');
 }
 
 export async function ensureDeckExists(deckName: string): Promise<void> {
-    await invoke('createDeck', { deck: deckName });
+  await invoke('createDeck', { deck: deckName });
 }
 
 export async function getModelNames(): Promise<string[]> {
-    return invoke('modelNames');
+  return invoke('modelNames');
 }
 
 export async function ensureModelExists(modelName: string): Promise<void> {
-    const models: string[] = await getModelNames();
-    if (models.includes(modelName)) {
-        return;
-    }
+  const models: string[] = await getModelNames();
+  if (models.includes(modelName)) {
+    return;
+  }
 
-    await invoke('createModel', {
-        modelName,
-        inOrderFields: ['Front', 'Back', 'Context', 'Example'],
-        cardTemplates: [
-            {
-                Name: 'TOEIC Card',
-                Front: `<div class="toeic-card">
+  await invoke('createModel', {
+    modelName,
+    inOrderFields: ['Front', 'Back', 'Context', 'Example'],
+    cardTemplates: [
+      {
+        Name: 'TOEIC Card',
+        Front: `<div class="toeic-card">
   <div class="front-content">{{Front}}</div>
   {{#Context}}<div class="context"><strong>Context:</strong><br>{{Context}}</div>{{/Context}}
 </div>`,
-                Back: `<div class="toeic-card">
+        Back: `<div class="toeic-card">
   <div class="front-content">{{Front}}</div>
   <hr id="answer">
   <div class="back-content">{{Back}}</div>
   {{#Context}}<div class="context"><strong>Context:</strong><br>{{Context}}</div>{{/Context}}
   {{#Example}}<div class="example"><strong>Example:</strong><br>{{Example}}</div>{{/Example}}
 </div>`,
-            },
-        ],
-        css: `.toeic-card {
+      },
+    ],
+    css: `.toeic-card {
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   font-size: 16px;
   line-height: 1.6;
@@ -123,33 +123,33 @@ hr#answer {
   border-top: 2px solid #e2e8f0;
   margin: 16px 0;
 }`,
-    });
+  });
 }
 
 export async function ensureClozeModelExists(modelName: string): Promise<void> {
-    const models: string[] = await getModelNames();
-    if (models.includes(modelName)) {
-        return;
-    }
+  const models: string[] = await getModelNames();
+  if (models.includes(modelName)) {
+    return;
+  }
 
-    await invoke('createModel', {
-        modelName,
-        isCloze: true,
-        inOrderFields: ['Text', 'Back Extra'],
-        cardTemplates: [
-            {
-                Name: 'Cloze Card',
-                Front: `<div class="toeic-card">
+  await invoke('createModel', {
+    modelName,
+    isCloze: true,
+    inOrderFields: ['Text', 'Back Extra'],
+    cardTemplates: [
+      {
+        Name: 'Cloze Card',
+        Front: `<div class="toeic-card">
   <div class="front-content">{{cloze:Text}}</div>
 </div>`,
-                Back: `<div class="toeic-card">
+        Back: `<div class="toeic-card">
   <div class="front-content">{{cloze:Text}}</div>
   <hr id="answer">
   {{#Back Extra}}<div class="context"><strong>Explanation:</strong><br>{{Back Extra}}</div>{{/Back Extra}}
 </div>`,
-            },
-        ],
-        css: `.toeic-card {
+      },
+    ],
+    css: `.toeic-card {
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   font-size: 16px;
   line-height: 1.6;
@@ -181,29 +181,29 @@ hr#answer {
   border-top: 2px solid #e2e8f0;
   margin: 16px 0;
 }`,
-    });
+  });
 }
 
 export async function ensureClozeTypingModelV2Exists(modelName: string): Promise<void> {
-    const models: string[] = await getModelNames();
-    if (models.includes(modelName)) {
-        return;
-    }
+  const models: string[] = await getModelNames();
+  if (models.includes(modelName)) {
+    return;
+  }
 
-    await invoke('createModel', {
-        modelName,
-        isCloze: true,
-        inOrderFields: ['Text', 'Back Extra', 'Suggestions'],
-        cardTemplates: [
-            {
-                Name: 'Cloze Typing Card v2',
-                Front: `<div class="toeic-card">
+  await invoke('createModel', {
+    modelName,
+    isCloze: true,
+    inOrderFields: ['Text', 'Back Extra', 'Suggestions'],
+    cardTemplates: [
+      {
+        Name: 'Cloze Typing Card v2',
+        Front: `<div class="toeic-card">
   {{#Suggestions}}<div class="context"><strong>Word Bank / Instructions:</strong><br>{{Suggestions}}</div>{{/Suggestions}}
   <div class="front-content">{{cloze:Text}}</div>
   <br>
   {{type:cloze:Text}}
 </div>`,
-                Back: `<div class="toeic-card">
+        Back: `<div class="toeic-card">
   {{#Suggestions}}<div class="context"><strong>Word Bank / Instructions:</strong><br>{{Suggestions}}</div>{{/Suggestions}}
   <div class="front-content">{{cloze:Text}}</div>
   <br>
@@ -211,9 +211,9 @@ export async function ensureClozeTypingModelV2Exists(modelName: string): Promise
   <hr id="answer">
   {{#Back Extra}}<div class="context"><strong>Explanation:</strong><br>{{Back Extra}}</div>{{/Back Extra}}
 </div>`,
-            },
-        ],
-        css: `.toeic-card {
+      },
+    ],
+    css: `.toeic-card {
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   font-size: 16px;
   line-height: 1.6;
@@ -259,28 +259,34 @@ input#typeans:focus {
     outline: none;
     border-color: #3182ce;
 }`,
-    });
+  });
 }
 
 export async function ensureCollocationModelExists(modelName: string): Promise<void> {
-    const models: string[] = await getModelNames();
-    if (models.includes(modelName)) {
-        return;
-    }
+  const models: string[] = await getModelNames();
+  if (models.includes(modelName)) {
+    return;
+  }
 
-    await invoke('createModel', {
-        modelName,
-        isCloze: true,
-        inOrderFields: ['Text', 'Meaning', 'Collocation Type', 'Alternatives', 'Example', 'CollocationAudio', 'SentenceAudio'],
-        cardTemplates: [
-            {
-                Name: 'Collocation Cloze Typing Card',
-                Front: `<div class="collocation-card">
+  await invoke('createModel', {
+    modelName,
+    isCloze: true,
+    inOrderFields: ['Text', 'Hint', 'Meaning', 'Collocation Type', 'Alternatives', 'Example', 'CollocationAudio', 'SentenceAudio'],
+    cardTemplates: [
+      {
+        Name: 'Collocation Cloze Typing Card v2',
+        Front: `<div class="collocation-card">
   <div class="front-content">{{cloze:Text}}</div>
+  {{#Hint}}<div class="hint-section">
+    <button class="hint-btn" onclick="document.getElementById('hint-text').style.display='block';this.style.display='none';">
+      💡 Show Hint
+    </button>
+    <div id="hint-text" class="hint-text" style="display:none;">{{Hint}}</div>
+  </div>{{/Hint}}
   <br>
   {{type:cloze:Text}}
 </div>`,
-                Back: `<div class="collocation-card">
+        Back: `<div class="collocation-card">
   <div class="front-content">{{cloze:Text}}</div>
   <br>
   {{type:cloze:Text}}
@@ -294,9 +300,9 @@ export async function ensureCollocationModelExists(modelName: string): Promise<v
   {{#Alternatives}}<div class="info-box alternatives-box"><strong>🔄 Alternatives:</strong><br>{{Alternatives}}</div>{{/Alternatives}}
   {{#Example}}<div class="info-box example-box"><strong>💡 Example:</strong><br>{{Example}}</div>{{/Example}}
 </div>`,
-            },
-        ],
-        css: `.collocation-card {
+      },
+    ],
+    css: `.collocation-card {
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   font-size: 16px;
   line-height: 1.6;
@@ -363,86 +369,114 @@ input#typeans {
 input#typeans:focus {
   outline: none;
   border-color: #3182ce;
+}
+.hint-section {
+  margin: 12px 0;
+  text-align: center;
+}
+.hint-btn {
+  padding: 8px 20px;
+  border: 2px solid #f59e0b;
+  border-radius: 8px;
+  background: rgba(245, 158, 11, 0.1);
+  color: #f59e0b;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.hint-btn:hover {
+  background: rgba(245, 158, 11, 0.2);
+}
+.hint-text {
+  margin-top: 8px;
+  font-size: 22px;
+  font-weight: 700;
+  color: #f59e0b;
+  letter-spacing: 2px;
+  font-family: 'Courier New', monospace;
 }`,
-    });
+  });
 }
 
 export async function storeMediaFile(filename: string, base64Data: string): Promise<string> {
-    return invoke('storeMediaFile', {
-        filename,
-        data: base64Data,
-    });
+  return invoke('storeMediaFile', {
+    filename,
+    data: base64Data,
+  });
 }
 
 export interface CardToAdd {
-    front?: string;
-    back?: string;
-    context?: string;
-    example?: string;
-    tags: string[];
+  front?: string;
+  back?: string;
+  context?: string;
+  example?: string;
+  tags: string[];
 
-    // Cloze specific
-    text?: string;
-    backExtra?: string;
-    suggestions?: string;
+  // Cloze specific
+  text?: string;
+  backExtra?: string;
+  suggestions?: string;
 
-    // Collocation specific
-    meaning?: string;
-    collocationType?: string;
-    alternatives?: string;
-    collocationAudio?: string;
-    sentenceAudio?: string;
-    collocationAudioFilename?: string;
-    sentenceAudioFilename?: string;
+  // Collocation specific
+  meaning?: string;
+  collocationType?: string;
+  alternatives?: string;
+  hint?: string;
+  collocationAudio?: string;
+  sentenceAudio?: string;
+  collocationAudioFilename?: string;
+  sentenceAudioFilename?: string;
 }
 
 export async function addNotes(
-    deckName: string,
-    modelName: string,
-    cards: CardToAdd[]
+  deckName: string,
+  modelName: string,
+  cards: CardToAdd[]
 ): Promise<(number | null)[]> {
-    const notes = cards.map(card => {
-        const isCloze = modelName.toLowerCase().includes('cloze');
-        const isCollocation = modelName.toLowerCase().includes('collocation');
-        let fields: Record<string, string> = {};
+  const notes = cards.map(card => {
+    const isCloze = modelName.toLowerCase().includes('cloze');
+    const isCollocation = modelName.toLowerCase().includes('collocation');
+    let fields: Record<string, string> = {};
 
-        if (isCollocation) {
-            fields = {
-                'Text': card.text || '',
-                'Meaning': card.meaning || '',
-                'Collocation Type': card.collocationType || '',
-                'Alternatives': card.alternatives || '',
-                'Example': card.example || '',
-                'CollocationAudio': card.collocationAudioFilename ? `[sound:${card.collocationAudioFilename}]` : '',
-                'SentenceAudio': card.sentenceAudioFilename ? `[sound:${card.sentenceAudioFilename}]` : '',
-            };
-        } else if (isCloze) {
-            fields = {
-                'Text': card.text || '',
-                'Back Extra': card.backExtra || '',
-                'Suggestions': card.suggestions || '',
-            };
-        } else {
-            fields = {
-                Front: card.front || '',
-                Back: card.back || '',
-                Context: card.context || '',
-                Example: card.example || '',
-            };
-        }
+    if (isCollocation) {
+      fields = {
+        'Text': card.text || '',
+        'Hint': card.hint || '',
+        'Meaning': card.meaning || '',
+        'Collocation Type': card.collocationType || '',
+        'Alternatives': card.alternatives || '',
+        'Example': card.example || '',
+        'CollocationAudio': card.collocationAudioFilename ? `[sound:${card.collocationAudioFilename}]` : '',
+        'SentenceAudio': card.sentenceAudioFilename ? `[sound:${card.sentenceAudioFilename}]` : '',
+      };
+    } else if (isCloze) {
+      fields = {
+        'Text': card.text || '',
+        'Back Extra': card.backExtra || '',
+        'Suggestions': card.suggestions || '',
+      };
+    } else {
+      fields = {
+        Front: card.front || '',
+        Back: card.back || '',
+        Context: card.context || '',
+        Example: card.example || '',
+      };
+    }
 
-        return {
-            deckName,
-            modelName,
-            fields,
-            options: {
-                allowDuplicate: false,
-                duplicateScope: 'deck',
-            },
-            tags: card.tags,
-        };
-    });
+    return {
+      deckName,
+      modelName,
+      fields,
+      options: {
+        allowDuplicate: false,
+        duplicateScope: 'deck',
+      },
+      tags: card.tags,
+    };
+  });
 
-    console.log('Sending notes to Anki:', JSON.stringify(notes, null, 2));
-    return invoke('addNotes', { notes });
+  console.log('Sending notes to Anki:', JSON.stringify(notes, null, 2));
+  return invoke('addNotes', { notes });
 }

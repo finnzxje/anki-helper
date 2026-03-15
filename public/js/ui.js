@@ -85,6 +85,10 @@ const UI = {
             <div class="card-field-label">Cloze Text</div>
             <div class="card-field-value" contenteditable="true" data-field="text" data-index="${index}">${this.escapeHtml(card.text)}</div>
           </div>
+          <div class="card-field card-field-hint">
+            <div class="card-field-label">💡 Hint (shown on demand in Anki)</div>
+            <div class="card-field-value hint-value" contenteditable="true" data-field="hint" data-index="${index}">${this.escapeHtml(card.hint || '')}</div>
+          </div>
           ${audioHtml}
           <div class="card-field card-field-meaning">
             <div class="card-field-label">📖 Meaning</div>

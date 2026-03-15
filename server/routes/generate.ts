@@ -3,6 +3,18 @@ import multer from 'multer';
 import { generateCards, GenerateCardsOptions } from '../services/gemini.js';
 import { generateTTSAudio } from '../services/tts.js';
 
+/**
+ * Generate a first-letter hint from a collocation.
+ * e.g. "make a decision" → "m___ a d_______"
+ * Words ≤ 2 chars are shown fully.
+ */
+function generateHint(collocation: string): string {
+    return collocation.split(' ').map(word => {
+        if (word.length <= 2) return word;
+        return word[0] + '_'.repeat(word.length - 1);
+    }).join(' ');
+}
+
 const router = Router();
 
 const upload = multer({
@@ -74,6 +86,12 @@ router.post('/', upload.single('image'), async (req: Request, res: Response): Pr
             } catch (ttsError: any) {
                 console.error('TTS generation error (non-fatal):', ttsError.message);
                 // Don't fail the whole request if TTS fails — card is still usable
+            }
+
+            // Auto-generate first-letter hint from the collocation
+            const hint = generateHint(collocation);
+            for (const card of cards) {
+                card.hint = hint;
             }
         }
 

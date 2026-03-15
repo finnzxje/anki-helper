@@ -162,6 +162,7 @@ export interface GeneratedCard {
     meaning?: string;
     collocationType?: string;
     alternatives?: string;
+    hint?: string; // first-letter pattern, e.g. "m___ a d_______"
     collocationAudio?: string; // base64 WAV
     sentenceAudio?: string; // base64 WAV
 }
