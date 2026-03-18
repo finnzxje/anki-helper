@@ -29,6 +29,20 @@ router.get('/status', async (_req: Request, res: Response): Promise<void> => {
     }
 });
 
+router.post('/sync-styles', async (_req: Request, res: Response): Promise<void> => {
+    try {
+        await ensureModelExists(MODEL_NAME);
+        await ensureClozeTypingModelV2Exists('Grammar Cloze Typing v2');
+        await ensureCollocationModelExists(COLLOCATION_MODEL);
+        res.json({ success: true, message: 'Styles synced for all models.' });
+    } catch (error: any) {
+        console.error('Sync styles error:', error);
+        res.status(500).json({
+            error: error.message || 'Failed to sync styles. Is Anki running with AnkiConnect?',
+        });
+    }
+});
+
 router.get('/decks', async (_req: Request, res: Response): Promise<void> => {
     try {
         const decks = await getDecks();
