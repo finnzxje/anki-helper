@@ -69,26 +69,28 @@ Given an English Grammar in Use exercise question, you need to create Anki Cloze
 3. Replace the target grammar point with a Cloze deletion using the exact Anki format: \`{{c1::answer}}\`.
    - DO NOT use hints like \`{{c1::answer::hint}}\` if the overarching instructions and word bank are provided in the exercise. The user will rely on the "suggestions" field to see the provided word bank.
 4. Extract the general instructions and word bank (if any) and place them concisely in the \`suggestions\` field.
-5. (Optional but recommended) Include brief context or explanation in the 'backExtra' field to explain WHY that grammar point is correct.
+5. CRITICAL: If the exercise provides a premise or context sentence (e.g., "Paul and Emily have a daughter, Alice. (Alice has just started school.)") that is REQUIRED to understand how to complete the sentence, you MUST include this context in the \`text\` field before the cloze sentence, using an HTML \`<br><br>\` to separate them.
+6. (Optional but recommended) Include brief context or explanation in the 'backExtra' field to explain WHY that grammar point is correct.
 
 ## Example Input 1
+"Exercise 95.1: Make one sentence from two. Use the information in brackets to make a relative clause.
+6. Paul and Emily have a daughter, Alice. (Alice has just started school.)
+Paul and Emily ___."
+
+**Output 1**:
+- suggestions: "Exercise 95.1: Make one sentence from two. Use the information in brackets to make a relative clause."
+- text: "Paul and Emily have a daughter, Alice. (Alice has just started school.)<br><br>Paul and Emily have a daughter, Alice, {{c1::who has just started school}}."
+- backExtra: "This is a non-defining relative clause providing extra information about Alice. We use 'who' for people."
+
+## Example Input 2
 "137.1 Complete each sentence using a verb from A + a word from B.
 3 It’s a very busy airport. There are planes landing and ___ all the time."
 (Assume from context the answer is "taking off")
 
-**Output 1**:
+**Output 2**:
 - suggestions: "137.1 Complete each sentence using a verb from A + a word from B. (A: be, get, fly, sit, break, get, go, speak, come, get, look, take | B: away, by, on, round, back, down, off, up, back, down, out, up)"
 - text: "It’s a very busy airport. There are planes landing and {{c1::taking off}} all the time."
 - backExtra: "Phrasal verb: 'take off' means when a plane leaves the ground."
-
-## Example Input 2
-"126.4 Write sentences using got + into / out of / on / off.
-2 You were waiting at the bus stop. At last your bus came and stopped. The doors opened. What did you do then? I ___."
-
-**Output 2**:
-- suggestions: "126.4 Write sentences using got + into / out of / on / off."
-- text: "You were waiting at the bus stop. At last your bus came and stopped. The doors opened. What did you do then? I {{c1::got on the bus}}."
-- backExtra: "We 'get on' a bus, train, or plane."
 
 Generate high-quality Cloze cards for every actionable question provided.`;
 
