@@ -478,6 +478,11 @@ export interface CardToAdd {
   sentenceAudio?: string;
   collocationAudioFilename?: string;
   sentenceAudioFilename?: string;
+  
+  // Image specific
+  questionImageBase64?: string;
+  questionImageExt?: string;
+  questionImageFilename?: string;
 }
 
 export async function addNotes(

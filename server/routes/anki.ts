@@ -82,8 +82,18 @@ router.post('/push', async (req: Request, res: Response): Promise<void> => {
         if (isCollocation) {
             await ensureCollocationModelExists(targetModel);
 
-            // Store audio files in Anki's media collection
+            // Store audio/image files in Anki's media collection
             for (const card of cards) {
+                if (card.questionImageBase64) {
+                    const hash = crypto.createHash('md5').update(card.questionImageBase64).digest('hex').slice(0, 12);
+                    const filename = `toeic_context_${hash}.${card.questionImageExt || 'png'}`;
+                    await storeMediaFile(filename, card.questionImageBase64);
+                    card.questionImageFilename = filename;
+                    
+                    const imgTag = `<br><br><img src="${filename}">`;
+                    card.text = (card.text || '') + imgTag;
+                }
+                
                 if (card.collocationAudio) {
                     const hash = crypto.createHash('md5').update(card.collocationAudio).digest('hex').slice(0, 12);
                     const filename = `collocation_${hash}.wav`;
@@ -99,8 +109,32 @@ router.post('/push', async (req: Request, res: Response): Promise<void> => {
             }
         } else if (actualFeatureMode === 'grammar') {
             await ensureClozeTypingModelV2Exists(targetModel);
+            
+            for (const card of cards) {
+                if (card.questionImageBase64) {
+                    const hash = crypto.createHash('md5').update(card.questionImageBase64).digest('hex').slice(0, 12);
+                    const filename = `toeic_context_${hash}.${card.questionImageExt || 'png'}`;
+                    await storeMediaFile(filename, card.questionImageBase64);
+                    card.questionImageFilename = filename;
+                    
+                    const imgTag = `<br><br><img src="${filename}">`;
+                    card.text = (card.text || '') + imgTag;
+                }
+            }
         } else {
             await ensureModelExists(targetModel);
+            
+            for (const card of cards) {
+                if (card.questionImageBase64) {
+                    const hash = crypto.createHash('md5').update(card.questionImageBase64).digest('hex').slice(0, 12);
+                    const filename = `toeic_context_${hash}.${card.questionImageExt || 'png'}`;
+                    await storeMediaFile(filename, card.questionImageBase64);
+                    card.questionImageFilename = filename;
+                    
+                    const imgTag = `<br><br><img src="${filename}">`;
+                    card.context = (card.context || '') + imgTag;
+                }
+            }
         }
 
         // Add notes

@@ -70,6 +70,16 @@ router.post('/', upload.single('image'), async (req: Request, res: Response): Pr
 
         const cards = await generateCards(options);
 
+        // If an image was used for generation, attach it to the generated cards
+        // so it can be pushed to Anki's media collection.
+        if (req.file) {
+            const imageExt = req.file.mimetype.split('/')[1] || 'png';
+            for (const card of cards) {
+                (card as any).questionImageBase64 = options.imageBase64;
+                (card as any).questionImageExt = imageExt;
+            }
+        }
+
         // For collocation mode, generate TTS audio for each card
         if (featureMode === 'collocation' && cards.length > 0) {
             try {
