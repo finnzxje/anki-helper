@@ -108,8 +108,9 @@ Create exactly ONE Anki Cloze card with the following fields:
 The original sentence with the collocation replaced by a Cloze deletion marker.
 
 **Rules:**
-- If the collocation words appear together (adjacent) in the sentence with no extra words between them, wrap the ENTIRE phrase in a single cloze marker: \`{{c1::make a decision}}\`
-- If the collocation words are split by OTHER words in the sentence (e.g., "placed ... gently" in "He placed the vase gently"), place individual cloze markers around each part of the collocation: \`He {{c1::placed}} the vase {{c1::gently}} on the ledge.\`
+- Always use the **hint-in-cloze** format: \`{{c1::collocation::short hint}}\` where the hint is a brief definition of the collocation (5–10 words).
+- If the collocation words appear together (adjacent), wrap the ENTIRE phrase in a single marker: \`{{c1::make a decision::to come to a conclusion}}\`
+- If the collocation words are split by OTHER words in the sentence (e.g., "placed ... gently"), put the hint ONLY in the FIRST cloze marker and leave the rest without a hint: \`He {{c1::placed::positioned carefully}} the vase {{c1::gently}} on the ledge.\`
 - Keep all non-collocation words unchanged.
 
 ### meaning
@@ -135,153 +136,182 @@ Show related or commonly confused collocations. Format with ✅ for correct usag
 ### example
 A DIFFERENT example sentence using the same collocation. It should be natural, realistic, and ideally in a professional/business context.
 
+### insights
+A short observation about the collocation's typical usage patterns. Mention what nouns, verbs, or categories it commonly collocates with (e.g., "Collocates with: animals, children, plants — things that are raised/grown"). Keep it to 1-2 sentences.
+
 ### tags
 An array of tags. Always include "collocation" and a tag for the collocation type (e.g., "verb_noun", "adjective_noun").
 
 ## Examples
 
-**Example 1 — adjacent collocation:**
+**Example 1 — adjacent collocation with hint:**
 - Sentence: "The manager needs to make a decision before Friday."
 - Collocation: "make a decision"
-- text: "The manager needs to {{c1::make a decision}} before Friday."
+- text: "The manager needs to {{c1::make a decision::to come to a conclusion}} before Friday."
 
-**Example 2 — split collocation (words separated by other words):**
+**Example 2 — split collocation with hint (hint only in first marker):**
 - Sentence: "He placed the beautiful vase gently on the window ledge."
 - Collocation: "placed gently" (verb + adverb, where "gently" modifies "placed")
-- text: "He {{c1::placed}} the beautiful vase {{c1::gently}} on the window ledge."
+- text: "He {{c1::placed::positioned carefully and softly}} the beautiful vase {{c1::gently}} on the window ledge."
 
 **Full Example 1 output:**
-- text: "The manager needs to {{c1::make a decision}} before Friday."
+- text: "The manager needs to {{c1::make a decision::to come to a conclusion}} before Friday."
 - meaning: "To decide on something; to come to a conclusion after considering the options."
 - ipa: "/meɪk ə dɪˈsɪʒn/"
 - collocationType: "verb + noun"
 - alternatives: "✅ make a decision / ❌ do a decision / ✅ reach a decision / ✅ come to a decision"
 - example: "We need to make a decision about the new supplier by next week."
+- insights: "Collocates with: abstract nouns (decision, choice, plan, effort) — things that require deliberate mental action."
 - tags: ["collocation", "verb_noun"]
 
 Generate exactly ONE card.`;
 
 export interface GeneratedCard {
-    front?: string;
-    back?: string;
-    context?: string;
-    example?: string;
-    tags: string[];
+  front?: string;
+  back?: string;
+  context?: string;
+  example?: string;
+  tags: string[];
 
-    // Cloze specific
-    text?: string;
-    backExtra?: string;
-    suggestions?: string;
+  // Cloze specific
+  text?: string;
+  backExtra?: string;
+  suggestions?: string;
 
-    // Collocation specific
-    meaning?: string;
-    ipa?: string;
-    collocationType?: string;
-    alternatives?: string;
-    hint?: string; // first-letter pattern, e.g. "m___ a d_______"
-    collocationAudio?: string; // base64 WAV
-    sentenceAudio?: string; // base64 WAV
+  // Collocation specific
+  meaning?: string;
+  ipa?: string;
+  collocationType?: string;
+  alternatives?: string;
+  insights?: string;
+  hint?: string; // first-letter pattern, e.g. "m___ a d_______"
+  collocationAudio?: string; // base64 WAV
+  sentenceAudio?: string; // base64 WAV
 }
 
 export const CARD_RESPONSE_SCHEMA = {
-    type: 'ARRAY' as const,
-    items: {
-        type: 'OBJECT' as const,
-        properties: {
-            front: {
-                type: 'STRING' as const,
-                description: 'The front of the flashcard (question, word, or grammar point)',
-            },
-            back: {
-                type: 'STRING' as const,
-                description: 'The back of the flashcard (answer, definition, or explanation)',
-            },
-            context: {
-                type: 'STRING' as const,
-                description: 'Original passage context or example from the question',
-            },
-            example: {
-                type: 'STRING' as const,
-                description: 'Additional example sentence or usage tip',
-            },
-            tags: {
-                type: 'ARRAY' as const,
-                items: {
-                    type: 'STRING' as const,
-                },
-                description: 'Tags for the card, e.g. ["toeic::vocab", "toeic::part5"]',
-            },
+  type: "ARRAY" as const,
+  items: {
+    type: "OBJECT" as const,
+    properties: {
+      front: {
+        type: "STRING" as const,
+        description:
+          "The front of the flashcard (question, word, or grammar point)",
+      },
+      back: {
+        type: "STRING" as const,
+        description:
+          "The back of the flashcard (answer, definition, or explanation)",
+      },
+      context: {
+        type: "STRING" as const,
+        description: "Original passage context or example from the question",
+      },
+      example: {
+        type: "STRING" as const,
+        description: "Additional example sentence or usage tip",
+      },
+      tags: {
+        type: "ARRAY" as const,
+        items: {
+          type: "STRING" as const,
         },
-        required: ['front', 'back', 'context', 'example', 'tags'],
+        description: 'Tags for the card, e.g. ["toeic::vocab", "toeic::part5"]',
+      },
     },
+    required: ["front", "back", "context", "example", "tags"],
+  },
 };
 
 export const CLOZE_CARD_RESPONSE_SCHEMA = {
-    type: 'ARRAY' as const,
-    items: {
-        type: 'OBJECT' as const,
-        properties: {
-            text: {
-                type: 'STRING' as const,
-                description: 'The cloze sentence containing the {{c1::answer}} formatting.',
-            },
-            backExtra: {
-                type: 'STRING' as const,
-                description: 'Extra explanation shown on the back of the card explaining the grammar rule.',
-            },
-            suggestions: {
-                type: 'STRING' as const,
-                description: 'The instructions or word bank provided by the exercise, presented to guide the user.',
-            },
-            tags: {
-                type: 'ARRAY' as const,
-                items: {
-                    type: 'STRING' as const,
-                },
-                description: 'Tags for the card, e.g. ["grammar_in_use", "phrasal_verbs"]',
-            },
+  type: "ARRAY" as const,
+  items: {
+    type: "OBJECT" as const,
+    properties: {
+      text: {
+        type: "STRING" as const,
+        description:
+          "The cloze sentence containing the {{c1::answer}} formatting.",
+      },
+      backExtra: {
+        type: "STRING" as const,
+        description:
+          "Extra explanation shown on the back of the card explaining the grammar rule.",
+      },
+      suggestions: {
+        type: "STRING" as const,
+        description:
+          "The instructions or word bank provided by the exercise, presented to guide the user.",
+      },
+      tags: {
+        type: "ARRAY" as const,
+        items: {
+          type: "STRING" as const,
         },
-        required: ['text', 'backExtra', 'tags'],
+        description:
+          'Tags for the card, e.g. ["grammar_in_use", "phrasal_verbs"]',
+      },
     },
+    required: ["text", "backExtra", "tags"],
+  },
 };
 
 export const COLLOCATION_CARD_RESPONSE_SCHEMA = {
-    type: 'ARRAY' as const,
-    items: {
-        type: 'OBJECT' as const,
-        properties: {
-            text: {
-                type: 'STRING' as const,
-                description: 'The cloze sentence with the collocation replaced by {{c1::collocation}}.',
-            },
-            meaning: {
-                type: 'STRING' as const,
-                description: 'A clear, concise definition of the collocation.',
-            },
-            ipa: {
-                type: 'STRING' as const,
-                description: 'The International Phonetic Alphabet (IPA) pronunciation of the collocation.',
-            },
-            collocationType: {
-                type: 'STRING' as const,
-                description: 'The structural pattern, e.g. "verb + noun", "adjective + noun".',
-            },
-            alternatives: {
-                type: 'STRING' as const,
-                description: 'Related or commonly confused collocations with ✅/❌ markers.',
-            },
-            example: {
-                type: 'STRING' as const,
-                description: 'A different example sentence using the same collocation.',
-            },
-            tags: {
-                type: 'ARRAY' as const,
-                items: {
-                    type: 'STRING' as const,
-                },
-                description: 'Tags for the card, e.g. ["collocation", "verb_noun"]',
-            },
+  type: "ARRAY" as const,
+  items: {
+    type: "OBJECT" as const,
+    properties: {
+      text: {
+        type: "STRING" as const,
+        description:
+          "The cloze sentence with the collocation replaced by {{c1::collocation}}.",
+      },
+      meaning: {
+        type: "STRING" as const,
+        description: "A clear, concise definition of the collocation.",
+      },
+      ipa: {
+        type: "STRING" as const,
+        description:
+          "The International Phonetic Alphabet (IPA) pronunciation of the collocation.",
+      },
+      collocationType: {
+        type: "STRING" as const,
+        description:
+          'The structural pattern, e.g. "verb + noun", "adjective + noun".',
+      },
+      alternatives: {
+        type: "STRING" as const,
+        description:
+          "Related or commonly confused collocations with ✅/❌ markers.",
+      },
+      example: {
+        type: "STRING" as const,
+        description: "A different example sentence using the same collocation.",
+      },
+      insights: {
+        type: "STRING" as const,
+        description:
+          "A short observation about typical usage patterns — what nouns/verbs/categories this collocation commonly goes with.",
+      },
+      tags: {
+        type: "ARRAY" as const,
+        items: {
+          type: "STRING" as const,
         },
-        required: ['text', 'meaning', 'ipa', 'collocationType', 'alternatives', 'example', 'tags'],
+        description: 'Tags for the card, e.g. ["collocation", "verb_noun"]',
+      },
     },
+    required: [
+      "text",
+      "meaning",
+      "ipa",
+      "collocationType",
+      "alternatives",
+      "example",
+      "insights",
+      "tags",
+    ],
+  },
 };

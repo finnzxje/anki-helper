@@ -4,7 +4,7 @@ window.appState = {
     featureMode: 'toeic', // 'toeic', 'grammar', or 'collocation'
     selectedPart: 'part5',
     cards: [],
-    imageFile: null,
+    imageFiles: [],
     ankiConnected: false,
 };
 
@@ -121,8 +121,8 @@ function initImageUpload() {
 
     // File selected
     fileInput.addEventListener('change', (e) => {
-        if (e.target.files && e.target.files[0]) {
-            handleImageFile(e.target.files[0]);
+        if (e.target.files && e.target.files.length > 0) {
+            handleImageFiles(e.target.files);
         }
     });
 
@@ -139,32 +139,48 @@ function initImageUpload() {
     uploadArea.addEventListener('drop', (e) => {
         e.preventDefault();
         uploadArea.classList.remove('dragover');
-        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-            handleImageFile(e.dataTransfer.files[0]);
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            handleImageFiles(e.dataTransfer.files);
         }
     });
 
     // Remove image
     removeBtn.addEventListener('click', () => {
-        appState.imageFile = null;
+        appState.imageFiles = [];
         fileInput.value = '';
         placeholder.hidden = false;
         preview.hidden = true;
+        document.getElementById('preview-container').innerHTML = '';
     });
 
-    function handleImageFile(file) {
-        if (!file.type.startsWith('image/')) {
-            UI.showToast('Please upload an image file.', 'error');
-            return;
+    function handleImageFiles(files) {
+        const previewContainer = document.getElementById('preview-container');
+        let validFilesAdded = false;
+
+        for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            if (!file.type.startsWith('image/')) {
+                UI.showToast(`File ${file.name} is not an valid image and was skipped.`, 'error');
+                continue;
+            }
+            
+            appState.imageFiles.push(file);
+            validFilesAdded = true;
+            
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = document.createElement('img');
+                img.src = e.target.result;
+                img.alt = 'Uploaded question image';
+                previewContainer.appendChild(img);
+            };
+            reader.readAsDataURL(file);
         }
-        appState.imageFile = file;
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            previewImg.src = e.target.result;
+        
+        if (validFilesAdded) {
             placeholder.hidden = true;
             preview.hidden = false;
-        };
-        reader.readAsDataURL(file);
+        }
     }
 }
 
@@ -178,7 +194,7 @@ function initGenerateButton() {
         const apiKey = localStorage.getItem('gemini_api_key') || '';
         const model = localStorage.getItem('gemini_model') || 'gemini-3-flash-preview';
 
-        if (!text && !appState.imageFile) {
+        if (!text && appState.imageFiles.length === 0) {
             UI.showToast('Please provide a question (text or image).', 'error');
             return;
         }
@@ -214,8 +230,10 @@ function initGenerateButton() {
                 formData.append('collocation', collocation);
             }
 
-            if (appState.imageFile) {
-                formData.append('image', appState.imageFile);
+            if (appState.imageFiles && appState.imageFiles.length > 0) {
+                appState.imageFiles.forEach(file => {
+                    formData.append('images', file);
+                });
             }
 
             const cards = await API.generateCards(formData);
@@ -275,6 +293,7 @@ function initSettingsModal() {
     const openBtn = document.getElementById('settings-btn');
     const closeBtn = document.getElementById('settings-close');
     const saveBtn = document.getElementById('settings-save');
+    const syncBtn = document.getElementById('sync-styles-btn');
     const toggleBtn = document.getElementById('toggle-key-visibility');
     const keyInput = document.getElementById('api-key-input');
 
@@ -297,6 +316,10 @@ function initSettingsModal() {
         modal.hidden = true;
     });
 
+    syncBtn.addEventListener('click', async () => {
+        await syncAnkiStyles();
+    });
+
     toggleBtn.addEventListener('click', () => {
         keyInput.type = keyInput.type === 'password' ? 'text' : 'password';
     });
@@ -315,4 +338,24 @@ async function checkAnkiConnection() {
     const connected = await API.checkAnkiStatus();
     appState.ankiConnected = connected;
     UI.updateAnkiStatus(connected);
+}
+
+// ===== SYNC ANKI STYLES =====
+
+async function syncAnkiStyles() {
+    if (!appState.ankiConnected) {
+        UI.showToast('Anki is not connected. Please open Anki with AnkiConnect.', 'error');
+        return;
+    }
+    UI.showLoading('Syncing Anki card styles...');
+    try {
+        const res = await fetch('/api/anki/sync-styles', { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Sync failed.');
+        UI.showToast(data.message || 'Styles synced!', 'success');
+    } catch (error) {
+        UI.showToast(error.message, 'error', 6000);
+    } finally {
+        UI.hideLoading();
+    }
 }

@@ -18,7 +18,7 @@ const router = Router();
 const DECK_NAME = 'TOEIC Reading';
 const MODEL_NAME = 'TOEIC Helper';
 const COLLOCATION_DECK = 'English Collocations';
-const COLLOCATION_MODEL = 'Collocation Cloze Typing v3';
+const COLLOCATION_MODEL = 'Collocation Cloze Typing v4';
 
 router.get('/status', async (_req: Request, res: Response): Promise<void> => {
     try {
@@ -84,14 +84,17 @@ router.post('/push', async (req: Request, res: Response): Promise<void> => {
 
             // Store audio/image files in Anki's media collection
             for (const card of cards) {
-                if (card.questionImageBase64) {
-                    const hash = crypto.createHash('md5').update(card.questionImageBase64).digest('hex').slice(0, 12);
-                    const filename = `toeic_context_${hash}.${card.questionImageExt || 'png'}`;
-                    await storeMediaFile(filename, card.questionImageBase64);
-                    card.questionImageFilename = filename;
-                    
-                    const imgTag = `<br><br><img src="${filename}">`;
-                    card.text = (card.text || '') + imgTag;
+                if (card.questionImages && card.questionImages.length > 0) {
+                    let imgTags = '';
+                    for (const img of card.questionImages) {
+                        const hash = crypto.createHash('md5').update(img.base64).digest('hex').slice(0, 12);
+                        const filename = `toeic_context_${hash}.${img.ext || 'png'}`;
+                        await storeMediaFile(filename, img.base64);
+                        img.filename = filename;
+                        
+                        imgTags += `<br><br><img src="${filename}">`;
+                    }
+                    card.text = (card.text || '') + imgTags;
                 }
                 
                 if (card.collocationAudio) {
@@ -111,28 +114,34 @@ router.post('/push', async (req: Request, res: Response): Promise<void> => {
             await ensureClozeTypingModelV2Exists(targetModel);
             
             for (const card of cards) {
-                if (card.questionImageBase64) {
-                    const hash = crypto.createHash('md5').update(card.questionImageBase64).digest('hex').slice(0, 12);
-                    const filename = `toeic_context_${hash}.${card.questionImageExt || 'png'}`;
-                    await storeMediaFile(filename, card.questionImageBase64);
-                    card.questionImageFilename = filename;
-                    
-                    const imgTag = `<br><br><img src="${filename}">`;
-                    card.text = (card.text || '') + imgTag;
+                if (card.questionImages && card.questionImages.length > 0) {
+                    let imgTags = '';
+                    for (const img of card.questionImages) {
+                        const hash = crypto.createHash('md5').update(img.base64).digest('hex').slice(0, 12);
+                        const filename = `toeic_context_${hash}.${img.ext || 'png'}`;
+                        await storeMediaFile(filename, img.base64);
+                        img.filename = filename;
+                        
+                        imgTags += `<br><br><img src="${filename}">`;
+                    }
+                    card.text = (card.text || '') + imgTags;
                 }
             }
         } else {
             await ensureModelExists(targetModel);
             
             for (const card of cards) {
-                if (card.questionImageBase64) {
-                    const hash = crypto.createHash('md5').update(card.questionImageBase64).digest('hex').slice(0, 12);
-                    const filename = `toeic_context_${hash}.${card.questionImageExt || 'png'}`;
-                    await storeMediaFile(filename, card.questionImageBase64);
-                    card.questionImageFilename = filename;
-                    
-                    const imgTag = `<br><br><img src="${filename}">`;
-                    card.context = (card.context || '') + imgTag;
+                if (card.questionImages && card.questionImages.length > 0) {
+                    let imgTags = '';
+                    for (const img of card.questionImages) {
+                        const hash = crypto.createHash('md5').update(img.base64).digest('hex').slice(0, 12);
+                        const filename = `toeic_context_${hash}.${img.ext || 'png'}`;
+                        await storeMediaFile(filename, img.base64);
+                        img.filename = filename;
+                        
+                        imgTags += `<br><br><img src="${filename}">`;
+                    }
+                    card.context = (card.context || '') + imgTags;
                 }
             }
         }

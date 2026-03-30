@@ -24,8 +24,7 @@ export interface GenerateCardsOptions {
   apiKey: string;
   model: string;
   text?: string;
-  imageBase64?: string;
-  imageMimeType?: string;
+  images?: { base64: string; mimeType: string }[];
   partType?: "part5" | "part6" | "part7";
   featureMode: "toeic" | "grammar" | "collocation";
   collocation?: string;
@@ -34,7 +33,7 @@ export interface GenerateCardsOptions {
 export async function generateCards(
   options: GenerateCardsOptions,
 ): Promise<GeneratedCard[]> {
-  const { apiKey, model, text, imageBase64, imageMimeType, partType } = options;
+  const { apiKey, model, text, images, partType } = options;
 
   const ai = getClient(apiKey);
 
@@ -67,13 +66,15 @@ export async function generateCards(
 
   const contents: any[] = [];
 
-  if (imageBase64) {
-    contents.push({
-      inlineData: {
-        mimeType: imageMimeType || "image/png",
-        data: imageBase64,
-      },
-    });
+  if (images && images.length > 0) {
+    for (const img of images) {
+      contents.push({
+        inlineData: {
+          mimeType: img.mimeType || "image/png",
+          data: img.base64,
+        },
+      });
+    }
   }
 
   contents.push({ text: userMessage });

@@ -29,7 +29,7 @@ const upload = multer({
     },
 });
 
-router.post('/', upload.single('image'), async (req: Request, res: Response): Promise<void> => {
+router.post('/', upload.array('images', 5), async (req: Request, res: Response): Promise<void> => {
     try {
         const { text, partType, model, apiKey: bodyApiKey, featureMode, collocation } = req.body;
         const apiKey = bodyApiKey || process.env.GEMINI_API_KEY;
@@ -39,7 +39,8 @@ router.post('/', upload.single('image'), async (req: Request, res: Response): Pr
             return;
         }
 
-        if (!text && !req.file) {
+        const files = req.files as Express.Multer.File[];
+        if (!text && (!files || files.length === 0)) {
             res.status(400).json({ error: 'Please provide either text or an image.' });
             return;
         }
@@ -63,20 +64,25 @@ router.post('/', upload.single('image'), async (req: Request, res: Response): Pr
             collocation: collocation || undefined,
         };
 
-        if (req.file) {
-            options.imageBase64 = req.file.buffer.toString('base64');
-            options.imageMimeType = req.file.mimetype;
+        if (files && files.length > 0) {
+            options.images = files.map(file => ({
+                base64: file.buffer.toString('base64'),
+                mimeType: file.mimetype
+            }));
         }
 
         const cards = await generateCards(options);
 
-        // If an image was used for generation, attach it to the generated cards
-        // so it can be pushed to Anki's media collection.
-        if (req.file) {
-            const imageExt = req.file.mimetype.split('/')[1] || 'png';
+        // If images were used for generation, attach them to the generated cards
+        // so they can be pushed to Anki's media collection.
+        if (options.images && options.images.length > 0) {
+            const imageMetadata = options.images.map(img => ({
+                base64: img.base64,
+                ext: img.mimeType.split('/')[1] || 'png'
+            }));
+            
             for (const card of cards) {
-                (card as any).questionImageBase64 = options.imageBase64;
-                (card as any).questionImageExt = imageExt;
+                (card as any).questionImages = imageMetadata;
             }
         }
 

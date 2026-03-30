@@ -342,6 +342,10 @@ const COLLOCATION_MODEL_CSS = `.collocation-card {
   border-left: 4px solid #48bb78;
   font-style: italic;
 }
+.insights-box {
+  background: #f0fff8;
+  border-left: 4px solid #10b981;
+}
 hr#answer {
   border: none;
   border-top: 2px solid #e2e8f0;
@@ -408,12 +412,13 @@ export async function ensureCollocationModelExists(
       "Collocation Type",
       "Alternatives",
       "Example",
+      "Insights",
       "CollocationAudio",
       "SentenceAudio",
     ],
     cardTemplates: [
       {
-        Name: "Collocation Cloze Typing Card v3",
+        Name: "Collocation Cloze Typing Card v4",
         Front: `<div class="collocation-card">
   <div class="front-content">{{cloze:Text}}</div>
   {{#Hint}}<div class="hint-section">
@@ -439,6 +444,7 @@ export async function ensureCollocationModelExists(
   {{#Collocation Type}}<div class="info-box type-box"><strong>🏷️ Type:</strong> {{Collocation Type}}</div>{{/Collocation Type}}
   {{#Alternatives}}<div class="info-box alternatives-box"><strong>🔄 Alternatives:</strong><br>{{Alternatives}}</div>{{/Alternatives}}
   {{#Example}}<div class="info-box example-box"><strong>💡 Example:</strong><br>{{Example}}</div>{{/Example}}
+  {{#Insights}}<div class="info-box insights-box"><strong>🔍 Insights:</strong><br>{{Insights}}</div>{{/Insights}}
 </div>`,
       },
     ],
@@ -473,6 +479,7 @@ export interface CardToAdd {
   ipa?: string;
   collocationType?: string;
   alternatives?: string;
+  insights?: string;
   hint?: string;
   collocationAudio?: string;
   sentenceAudio?: string;
@@ -480,9 +487,7 @@ export interface CardToAdd {
   sentenceAudioFilename?: string;
   
   // Image specific
-  questionImageBase64?: string;
-  questionImageExt?: string;
-  questionImageFilename?: string;
+  questionImages?: { base64: string; ext: string; filename?: string }[];
 }
 
 export async function addNotes(
@@ -504,6 +509,7 @@ export async function addNotes(
         "Collocation Type": card.collocationType || "",
         Alternatives: card.alternatives || "",
         Example: card.example || "",
+        Insights: card.insights || "",
         CollocationAudio: card.collocationAudioFilename
           ? `[sound:${card.collocationAudioFilename}]`
           : "",

@@ -110,6 +110,10 @@ const UI = {
             <div class="card-field-label">💡 Example</div>
             <div class="card-field-value" contenteditable="true" data-field="example" data-index="${index}">${this.escapeHtml(card.example || '')}</div>
           </div>
+          <div class="card-field card-field-insights">
+            <div class="card-field-label">🔍 Insights</div>
+            <div class="card-field-value" contenteditable="true" data-field="insights" data-index="${index}">${this.escapeHtml(card.insights || '')}</div>
+          </div>
             `;
     } else if (isCloze) {
       let suggestionsHtml = '';
