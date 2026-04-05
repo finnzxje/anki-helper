@@ -113,11 +113,14 @@ function initImageUpload() {
     const fileInput = document.getElementById('image-input');
     const placeholder = document.getElementById('upload-placeholder');
     const preview = document.getElementById('image-preview');
-    const previewImg = document.getElementById('preview-img');
     const removeBtn = document.getElementById('remove-image');
+    const addMoreBtn = document.getElementById('add-more-images');
 
-    // Click to browse
+    // Click placeholder to browse
     placeholder.addEventListener('click', () => fileInput.click());
+
+    // "Add More" button re-opens the file dialog
+    addMoreBtn.addEventListener('click', () => fileInput.click());
 
     // File selected
     fileInput.addEventListener('change', (e) => {

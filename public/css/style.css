@@ -432,37 +432,64 @@ textarea:focus {
 }
 
 .image-preview {
-  position: relative;
   padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.image-preview img {
-  width: 100%;
-  max-height: 300px;
-  object-fit: contain;
+.preview-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.preview-container img {
+  width: 120px;
+  height: 90px;
+  object-fit: cover;
   border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+}
+
+.preview-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.add-more-btn {
+  padding: 6px 14px;
+  border: 1px solid var(--accent-primary);
+  border-radius: var(--radius-md);
+  background: rgba(124, 131, 255, 0.1);
+  color: var(--accent-primary);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.add-more-btn:hover {
+  background: rgba(124, 131, 255, 0.2);
 }
 
 .remove-image-btn {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  width: 28px;
-  height: 28px;
-  border: none;
-  border-radius: 50%;
-  background: rgba(239, 68, 68, 0.9);
-  color: white;
+  padding: 6px 14px;
+  border: 1px solid rgba(239, 68, 68, 0.5);
+  border-radius: var(--radius-md);
+  background: rgba(239, 68, 68, 0.1);
+  color: #fca5a5;
+  font-family: inherit;
   font-size: 0.8rem;
+  font-weight: 600;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform var(--transition-fast);
+  transition: all var(--transition-fast);
 }
 
 .remove-image-btn:hover {
-  transform: scale(1.1);
+  background: rgba(239, 68, 68, 0.2);
 }
 
 /* ===== CARDS SECTION ===== */
