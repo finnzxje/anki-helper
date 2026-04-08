@@ -6,6 +6,7 @@ import dotenv from 'dotenv';
 
 import generateRouter from './routes/generate.js';
 import ankiRouter from './routes/anki.js';
+import collocationsRouter from './routes/collocations.js';
 
 dotenv.config();
 
@@ -26,6 +27,7 @@ app.use(express.static(path.join(__dirname, '..', 'public')));
 // API routes
 app.use('/api/generate', generateRouter);
 app.use('/api/anki', ankiRouter);
+app.use('/api/collocations', collocationsRouter);
 
 // Expose server config to frontend (no secrets)
 app.get('/api/config', (_req, res) => {

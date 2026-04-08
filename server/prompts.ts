@@ -57,7 +57,10 @@ Given a TOEIC reading question (Part 5, 6, or 7), generate flashcards using thes
 - FORMATTING: You MUST use HTML '<br>' tags for line breaks. Whenever listing options (A, B, C, D) on the front, or outlining explanations / wrong options on the back, put each item on a new line using '<br>' so the text is not cramped onto a single line.
 - Use explicit blanks "_______" when testing fill-in-the-blank text.
 - Follow the exact field mappings required: front, back, context, example. (If a field is not needed based on the type, put "N/A" or use it for extra tips).
-- Use clear, concise language in English only.`;
+- Use clear, concise language in English only.
+
+## Collocation Detection
+In addition to flashcards, scan the question/passage for notable collocations (fixed word combinations that commonly occur together, e.g. "submit a report", "reach a consensus", "in accordance with"). List ONLY the collocation phrase itself (not the full sentence). Include 2–6 collocations if present; return an empty array if none are notable.`;
 
 export const GRAMMAR_CLOZE_PROMPT = `You are an expert English Grammar tutor and Anki flashcard creator. Your job is to analyze "English Grammar in Use" questions and generate high-quality Cloze deletion flashcards.
 
@@ -190,38 +193,52 @@ export interface GeneratedCard {
 }
 
 export const CARD_RESPONSE_SCHEMA = {
-  type: "ARRAY" as const,
-  items: {
-    type: "OBJECT" as const,
-    properties: {
-      front: {
-        type: "STRING" as const,
-        description:
-          "The front of the flashcard (question, word, or grammar point)",
-      },
-      back: {
-        type: "STRING" as const,
-        description:
-          "The back of the flashcard (answer, definition, or explanation)",
-      },
-      context: {
-        type: "STRING" as const,
-        description: "Original passage context or example from the question",
-      },
-      example: {
-        type: "STRING" as const,
-        description: "Additional example sentence or usage tip",
-      },
-      tags: {
-        type: "ARRAY" as const,
-        items: {
-          type: "STRING" as const,
+  type: "OBJECT" as const,
+  properties: {
+    cards: {
+      type: "ARRAY" as const,
+      description: "The generated flashcards.",
+      items: {
+        type: "OBJECT" as const,
+        properties: {
+          front: {
+            type: "STRING" as const,
+            description:
+              "The front of the flashcard (question, word, or grammar point)",
+          },
+          back: {
+            type: "STRING" as const,
+            description:
+              "The back of the flashcard (answer, definition, or explanation)",
+          },
+          context: {
+            type: "STRING" as const,
+            description: "Original passage context or example from the question",
+          },
+          example: {
+            type: "STRING" as const,
+            description: "Additional example sentence or usage tip",
+          },
+          tags: {
+            type: "ARRAY" as const,
+            items: {
+              type: "STRING" as const,
+            },
+            description: 'Tags for the card, e.g. ["toeic::vocab", "toeic::part5"]',
+          },
         },
-        description: 'Tags for the card, e.g. ["toeic::vocab", "toeic::part5"]',
+        required: ["front", "back", "context", "example", "tags"],
       },
     },
-    required: ["front", "back", "context", "example", "tags"],
+    detectedCollocations: {
+      type: "ARRAY" as const,
+      description: "Collocation phrases detected in the question/passage (not full sentences).",
+      items: {
+        type: "STRING" as const,
+      },
+    },
   },
+  required: ["cards", "detectedCollocations"],
 };
 
 export const CLOZE_CARD_RESPONSE_SCHEMA = {

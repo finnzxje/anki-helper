@@ -18,6 +18,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     initGenerateButton();
     initPushButton();
     initSettingsModal();
+    initCollocationPanel();
     checkAnkiConnection();
 
     // Periodically check Anki connection
@@ -239,10 +240,21 @@ function initGenerateButton() {
                 });
             }
 
-            const cards = await API.generateCards(formData);
+            const result = await API.generateCards(formData);
+            const cards = result.cards;
+            const collocations = result.detectedCollocations || [];
+
             appState.cards = cards;
             UI.renderCards(cards);
             UI.showToast(`Generated ${cards.length} card(s)!`, 'success');
+
+            // If TOEIC mode and collocations were detected, show notification
+            if (appState.featureMode === 'toeic' && collocations.length > 0) {
+                setTimeout(() => {
+                    UI.showToast(`🔗 ${collocations.length} collocation(s) detected and saved to your list!`, 'info', 5000);
+                }, 800);
+            }
+
         } catch (error) {
             UI.showToast(error.message, 'error', 6000);
         } finally {
@@ -360,5 +372,105 @@ async function syncAnkiStyles() {
         UI.showToast(error.message, 'error', 6000);
     } finally {
         UI.hideLoading();
+    }
+}
+
+// ===== COLLOCATION PANEL =====
+
+function initCollocationPanel() {
+    const openBtn = document.getElementById('collocations-btn');
+    const panel = document.getElementById('collocation-panel');
+    const overlay = document.getElementById('collocation-overlay');
+    const closeBtn = document.getElementById('collocation-panel-close');
+    const clearBtn = document.getElementById('collocation-clear-btn');
+
+    openBtn.addEventListener('click', () => openCollocationPanel());
+    closeBtn.addEventListener('click', () => closeCollocationPanel());
+    overlay.addEventListener('click', () => closeCollocationPanel());
+
+    clearBtn.addEventListener('click', async () => {
+        if (!confirm('Clear all saved collocations? This cannot be undone.')) return;
+        try {
+            await API.clearCollocations();
+            UI.showToast('All collocations cleared.', 'success');
+            await renderCollocationPanel();
+        } catch (error) {
+            UI.showToast(error.message, 'error');
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && panel && !panel.classList.contains('panel-hidden')) {
+            closeCollocationPanel();
+        }
+    });
+}
+
+async function openCollocationPanel() {
+    const panel = document.getElementById('collocation-panel');
+    const overlay = document.getElementById('collocation-overlay');
+    panel.classList.remove('panel-hidden');
+    overlay.hidden = false;
+    await renderCollocationPanel();
+}
+
+function closeCollocationPanel() {
+    const panel = document.getElementById('collocation-panel');
+    const overlay = document.getElementById('collocation-overlay');
+    panel.classList.add('panel-hidden');
+    overlay.hidden = true;
+}
+
+async function renderCollocationPanel() {
+    const list = document.getElementById('collocation-list');
+    const emptyState = document.getElementById('collocation-empty');
+    const counter = document.getElementById('collocation-count');
+
+    list.innerHTML = '<div class="collocation-loading">Loading...</div>';
+
+    const collocations = await API.getCollocations();
+    counter.textContent = `(${collocations.length})`;
+
+    if (collocations.length === 0) {
+        list.innerHTML = '';
+        emptyState.hidden = false;
+        return;
+    }
+
+    emptyState.hidden = true;
+    list.innerHTML = collocations.map(entry => `
+        <div class="collocation-item">
+            <div class="collocation-item-content">
+                <div class="collocation-phrase">${escapeHtmlSimple(entry.phrase)}</div>
+                <div class="collocation-meta">${formatDate(entry.addedAt)}</div>
+            </div>
+            <button class="collocation-delete-btn" title="Remove" data-phrase="${encodeURIComponent(entry.phrase)}">✕</button>
+        </div>
+    `).join('');
+
+    list.querySelectorAll('.collocation-delete-btn').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+            const phrase = decodeURIComponent(e.currentTarget.dataset.phrase);
+            try {
+                await API.deleteCollocation(phrase);
+                await renderCollocationPanel();
+            } catch (error) {
+                UI.showToast(error.message, 'error');
+            }
+        });
+    });
+}
+
+function escapeHtmlSimple(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+}
+
+function formatDate(iso) {
+    try {
+        return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    } catch {
+        return '';
     }
 }

@@ -30,9 +30,14 @@ export interface GenerateCardsOptions {
   collocation?: string;
 }
 
+export interface GenerateCardsResult {
+  cards: GeneratedCard[];
+  detectedCollocations?: string[];
+}
+
 export async function generateCards(
   options: GenerateCardsOptions,
-): Promise<GeneratedCard[]> {
+): Promise<GenerateCardsResult> {
   const { apiKey, model, text, images, partType } = options;
 
   const ai = getClient(apiKey);
@@ -90,34 +95,51 @@ export async function generateCards(
   });
 
   const responseText = response.text;
+
+  console.log(responseText);
   if (!responseText) {
     throw new Error("Empty response from Gemini API");
   }
 
-  const cards: GeneratedCard[] = JSON.parse(responseText);
-
   if (isCollocation) {
+    const cards: GeneratedCard[] = JSON.parse(responseText);
     const collocationTag = "collocation";
-    return cards.map((card) => ({
-      ...card,
-      tags: card.tags.includes(collocationTag) ? card.tags : [...card.tags, collocationTag],
-    }));
+    return {
+      cards: cards.map((card) => ({
+        ...card,
+        tags: card.tags.includes(collocationTag)
+          ? card.tags
+          : [...card.tags, collocationTag],
+      })),
+    };
   }
 
   if (isGrammar) {
+    const cards: GeneratedCard[] = JSON.parse(responseText);
     const grammarTag = `grammar_in_use`;
-    return cards.map((card) => ({
-      ...card,
-      tags: card.tags.includes(grammarTag) ? card.tags : [...card.tags, grammarTag],
-    }));
+    return {
+      cards: cards.map((card) => ({
+        ...card,
+        tags: card.tags.includes(grammarTag)
+          ? card.tags
+          : [...card.tags, grammarTag],
+      })),
+    };
   }
 
-  // Ensure part tag is included
+  // TOEIC mode — response is now { cards, detectedCollocations }
+  const parsed = JSON.parse(responseText) as {
+    cards: GeneratedCard[];
+    detectedCollocations?: string[];
+  };
   const partTag = `toeic::${partType}`;
-  return cards.map((card) => ({
-    ...card,
-    tags: card.tags.includes(partTag) ? card.tags : [...card.tags, partTag],
-  }));
+  return {
+    cards: parsed.cards.map((card) => ({
+      ...card,
+      tags: card.tags.includes(partTag) ? card.tags : [...card.tags, partTag],
+    })),
+    detectedCollocations: parsed.detectedCollocations ?? [],
+  };
 }
 
 export async function listModels(apiKey: string): Promise<string[]> {
