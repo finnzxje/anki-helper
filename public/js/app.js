@@ -32,6 +32,7 @@ function initFeatureSelector() {
     const questionTextEl = document.getElementById('question-text');
     const imageUploadEl = document.getElementById('image-upload-area');
     const collocationInputEl = document.getElementById('collocation-input-group');
+    const vocabularyInputEl = document.getElementById('vocabulary-input-group');
 
     document.querySelectorAll('.feature-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -43,17 +44,27 @@ function initFeatureSelector() {
                 partSelectorEl.style.display = 'none';
                 imageUploadEl.hidden = false;
                 collocationInputEl.hidden = true;
+                vocabularyInputEl.hidden = true;
                 questionTextEl.placeholder = 'Paste your English Grammar in Use questions here...\n\nExample:\n137.1 Complete each sentence using a verb from A + a word from B.\n3 It\'s a very busy airport. There are planes landing and ___ all the time.';
             } else if (appState.featureMode === 'collocation') {
                 partSelectorEl.style.display = 'none';
                 imageUploadEl.hidden = true;
                 collocationInputEl.hidden = false;
+                vocabularyInputEl.hidden = true;
                 questionTextEl.placeholder = 'Enter the sentence containing the collocation...\n\nExample:\nThe manager needs to make a decision before Friday.';
+                questionTextEl.rows = 4;
+            } else if (appState.featureMode === 'vocabulary') {
+                partSelectorEl.style.display = 'none';
+                imageUploadEl.hidden = true;
+                collocationInputEl.hidden = true;
+                vocabularyInputEl.hidden = false;
+                questionTextEl.placeholder = 'Enter the sentence containing the vocabulary word...\n\nExample:\nThe scientist conducted a comprehensive analysis of the data.';
                 questionTextEl.rows = 4;
             } else {
                 partSelectorEl.style.display = 'flex';
                 imageUploadEl.hidden = false;
                 collocationInputEl.hidden = true;
+                vocabularyInputEl.hidden = true;
                 questionTextEl.placeholder = 'Paste your TOEIC question here...\n\nExample:\nThe company\'s new policy requires all employees to ______ their timesheets by Friday.\n(A) submit\n(B) submits\n(C) submitted\n(D) submitting';
                 questionTextEl.rows = 8;
             }
@@ -211,8 +222,18 @@ function initGenerateButton() {
             }
         }
 
+        if (appState.featureMode === 'vocabulary') {
+            const vocabulary = document.getElementById('vocabulary-input').value.trim();
+            if (!vocabulary) {
+                UI.showToast('Please enter the vocabulary word.', 'error');
+                return;
+            }
+        }
+
         const loadingText = appState.featureMode === 'collocation'
             ? 'Generating collocation card & TTS audio...'
+            : appState.featureMode === 'vocabulary'
+            ? 'Generating vocabulary cards & TTS audio...'
             : 'Analyzing question and generating cards...';
         UI.showLoading(loadingText);
 
@@ -232,6 +253,11 @@ function initGenerateButton() {
             if (appState.featureMode === 'collocation') {
                 const collocation = document.getElementById('collocation-input').value.trim();
                 formData.append('collocation', collocation);
+            }
+
+            if (appState.featureMode === 'vocabulary') {
+                const vocabulary = document.getElementById('vocabulary-input').value.trim();
+                formData.append('vocabulary', vocabulary);
             }
 
             if (appState.imageFiles && appState.imageFiles.length > 0) {
@@ -285,6 +311,8 @@ function initPushButton() {
             let deckName;
             if (appState.featureMode === 'collocation') {
                 deckName = 'English Collocations';
+            } else if (appState.featureMode === 'vocabulary') {
+                deckName = 'English Vocabulary';
             } else if (appState.featureMode === 'grammar') {
                 deckName = 'Grammar In Use';
             } else {

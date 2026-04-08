@@ -45,6 +45,7 @@ router.post(
         apiKey: bodyApiKey,
         featureMode,
         collocation,
+        vocabulary,
       } = req.body;
       const apiKey = bodyApiKey || process.env.GEMINI_API_KEY;
 
@@ -79,6 +80,11 @@ router.post(
         return;
       }
 
+      if (featureMode === "vocabulary" && !vocabulary) {
+        res.status(400).json({ error: "Please provide the vocabulary word." });
+        return;
+      }
+
       const options: GenerateCardsOptions = {
         apiKey,
         model: model || process.env.GEMINI_MODEL || "gemini-3-flash-preview",
@@ -89,8 +95,11 @@ router.post(
             ? "grammar"
             : featureMode === "collocation"
               ? "collocation"
-              : "toeic",
+              : featureMode === "vocabulary"
+                ? "vocabulary"
+                : "toeic",
         collocation: collocation || undefined,
+        vocabulary: vocabulary || undefined,
       };
       console.log(model);
 
@@ -120,6 +129,23 @@ router.post(
 
         for (const card of cards) {
           (card as any).questionImages = imageMetadata;
+        }
+      }
+
+      // For vocabulary mode, generate TTS audio for the word and sentence
+      if (featureMode === "vocabulary" && cards.length > 0) {
+        try {
+          const [wordAudio, sentenceAudio] = await Promise.all([
+            generateTTSAudio(apiKey, vocabulary),
+            generateTTSAudio(apiKey, text),
+          ]);
+
+          for (const card of cards) {
+            card.wordAudio = wordAudio;
+            card.sentenceAudio = sentenceAudio;
+          }
+        } catch (ttsError: any) {
+          console.error("TTS generation error (non-fatal):", ttsError.message);
         }
       }
 

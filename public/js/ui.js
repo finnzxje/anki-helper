@@ -50,11 +50,65 @@ const UI = {
       .map(tag => `<span class="tag ${this.getTagClass(tag)}">${this.getTagLabel(tag)}</span>`)
       .join('');
 
-    const isCollocation = !!card.meaning;
+    const isCollocation = !!card.meaning && !card.word;
+    const isVocabulary = !!card.word;
     const isCloze = !!card.text;
 
     let cardBodyHtml = '';
-    if (isCollocation) {
+    if (isVocabulary) {
+      // Audio controls
+      let audioHtml = '';
+      if (card.wordAudio || card.sentenceAudio) {
+        audioHtml = '<div class="audio-controls">';
+        if (card.wordAudio) {
+          audioHtml += `
+            <button class="audio-btn" data-audio="${card.wordAudio}" title="Play word audio">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              🔊 Word
+            </button>`;
+        }
+        if (card.sentenceAudio) {
+          audioHtml += `
+            <button class="audio-btn" data-audio="${card.sentenceAudio}" title="Play sentence audio">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              🔊 Sentence
+            </button>`;
+        }
+        audioHtml += '</div>';
+      }
+
+      cardBodyHtml = `
+          <div class="card-field card-field-text">
+            <div class="card-field-label">📝 Sentence (word highlighted)</div>
+            <div class="card-field-value vocab-sentence-preview">${card.sentence || ''}</div>
+          </div>
+          <div class="card-field">
+            <div class="card-field-label">📚 Word</div>
+            <div class="card-field-value" contenteditable="true" data-field="word" data-index="${index}">${this.escapeHtml(card.word || '')}</div>
+          </div>
+          <div class="card-field">
+            <div class="card-field-label">🏷️ Part of Speech</div>
+            <div class="card-field-value" contenteditable="true" data-field="partOfSpeech" data-index="${index}">${this.escapeHtml(card.partOfSpeech || '')}</div>
+          </div>
+          <div class="card-field card-field-meaning">
+            <div class="card-field-label">📖 Meaning</div>
+            <div class="card-field-value" contenteditable="true" data-field="meaning" data-index="${index}">${this.escapeHtml(card.meaning || '')}</div>
+          </div>
+          <div class="card-field card-field-ipa">
+            <div class="card-field-label">🇬🇧 IPA (UK)</div>
+            <div class="card-field-value" contenteditable="true" data-field="ipaUK" data-index="${index}">${this.escapeHtml(card.ipaUK || '')}</div>
+          </div>
+          <div class="card-field card-field-ipa">
+            <div class="card-field-label">🇺🇸 IPA (US)</div>
+            <div class="card-field-value" contenteditable="true" data-field="ipaUS" data-index="${index}">${this.escapeHtml(card.ipaUS || '')}</div>
+          </div>
+          ${audioHtml}
+          `;
+    } else if (isCollocation) {
       // Audio buttons
       let audioHtml = '';
       if (card.collocationAudio || card.sentenceAudio) {

@@ -6,6 +6,8 @@ import {
   CLOZE_CARD_RESPONSE_SCHEMA,
   COLLOCATION_PROMPT,
   COLLOCATION_CARD_RESPONSE_SCHEMA,
+  VOCABULARY_PROMPT,
+  VOCABULARY_CARD_RESPONSE_SCHEMA,
   GeneratedCard,
 } from "../prompts.js";
 
@@ -26,8 +28,9 @@ export interface GenerateCardsOptions {
   text?: string;
   images?: { base64: string; mimeType: string }[];
   partType?: "part5" | "part6" | "part7";
-  featureMode: "toeic" | "grammar" | "collocation";
+  featureMode: "toeic" | "grammar" | "collocation" | "vocabulary";
   collocation?: string;
+  vocabulary?: string;
 }
 
 export interface GenerateCardsResult {
@@ -44,12 +47,17 @@ export async function generateCards(
 
   const isGrammar = options.featureMode === "grammar";
   const isCollocation = options.featureMode === "collocation";
+  const isVocabulary = options.featureMode === "vocabulary";
 
   let systemPrompt: string;
   let responseSchema: any;
   let userMessage: string;
 
-  if (isCollocation) {
+  if (isVocabulary) {
+    systemPrompt = VOCABULARY_PROMPT;
+    responseSchema = VOCABULARY_CARD_RESPONSE_SCHEMA;
+    userMessage = `Sentence: "${text}"\nVocabulary: "${options.vocabulary}"`;
+  } else if (isCollocation) {
     systemPrompt = COLLOCATION_PROMPT;
     responseSchema = COLLOCATION_CARD_RESPONSE_SCHEMA;
     userMessage = `Sentence: "${text}"\nCollocation: "${options.collocation}"`;
@@ -99,6 +107,16 @@ export async function generateCards(
   console.log(responseText);
   if (!responseText) {
     throw new Error("Empty response from Gemini API");
+  }
+
+  if (isVocabulary) {
+    const parsed = JSON.parse(responseText) as GeneratedCard;
+    const vocabTag = "vocabulary";
+    const taggedCard: GeneratedCard = {
+      ...parsed,
+      tags: parsed.tags.includes(vocabTag) ? parsed.tags : [...parsed.tags, vocabTag],
+    };
+    return { cards: [taggedCard] };
   }
 
   if (isCollocation) {

@@ -8,6 +8,7 @@ import {
     ensureClozeModelExists,
     ensureClozeTypingModelV2Exists,
     ensureCollocationModelExists,
+    ensureVocabularyModelExists,
     storeMediaFile,
     addNotes,
     CardToAdd,
@@ -19,6 +20,8 @@ const DECK_NAME = 'TOEIC Reading';
 const MODEL_NAME = 'TOEIC Helper';
 const COLLOCATION_DECK = 'English Collocations';
 const COLLOCATION_MODEL = 'Collocation Cloze Typing v4';
+const VOCAB_DECK = 'English Vocabulary';
+const VOCAB_MODEL = 'Vocabulary v1';
 
 router.get('/status', async (_req: Request, res: Response): Promise<void> => {
     try {
@@ -34,6 +37,7 @@ router.post('/sync-styles', async (_req: Request, res: Response): Promise<void> 
         await ensureModelExists(MODEL_NAME);
         await ensureClozeTypingModelV2Exists('Grammar Cloze Typing v2');
         await ensureCollocationModelExists(COLLOCATION_MODEL);
+        await ensureVocabularyModelExists(VOCAB_MODEL);
         res.json({ success: true, message: 'Styles synced for all models.' });
     } catch (error: any) {
         console.error('Sync styles error:', error);
@@ -54,7 +58,7 @@ router.get('/decks', async (_req: Request, res: Response): Promise<void> => {
 
 router.post('/push', async (req: Request, res: Response): Promise<void> => {
     try {
-        const { cards, deckName, featureMode } = req.body as { cards: CardToAdd[]; deckName?: string; featureMode?: 'toeic' | 'grammar' | 'collocation' };
+        const { cards, deckName, featureMode } = req.body as { cards: CardToAdd[]; deckName?: string; featureMode?: 'toeic' | 'grammar' | 'collocation' | 'vocabulary' };
 
         if (!cards || !Array.isArray(cards) || cards.length === 0) {
             res.status(400).json({ error: 'No cards to push.' });
@@ -64,7 +68,9 @@ router.post('/push', async (req: Request, res: Response): Promise<void> => {
         let actualFeatureMode = featureMode;
         if (!actualFeatureMode && cards.length > 0) {
             // Fallback for older frontend scripts that didn't send featureMode
-            if (cards[0].meaning !== undefined) {
+            if (cards[0].word !== undefined) {
+                actualFeatureMode = 'vocabulary';
+            } else if (cards[0].meaning !== undefined) {
                 actualFeatureMode = 'collocation';
             } else if (cards[0].text !== undefined) {
                 actualFeatureMode = 'grammar';
@@ -74,12 +80,31 @@ router.post('/push', async (req: Request, res: Response): Promise<void> => {
         }
 
         const isCollocation = actualFeatureMode === 'collocation';
-        const targetDeck = isCollocation ? COLLOCATION_DECK : (deckName || DECK_NAME);
-        const targetModel = isCollocation ? COLLOCATION_MODEL : (actualFeatureMode === 'grammar' ? 'Grammar Cloze Typing v2' : MODEL_NAME);
+        const isVocabulary = actualFeatureMode === 'vocabulary';
+        const targetDeck = isVocabulary ? VOCAB_DECK : isCollocation ? COLLOCATION_DECK : (deckName || DECK_NAME);
+        const targetModel = isVocabulary ? VOCAB_MODEL : isCollocation ? COLLOCATION_MODEL : (actualFeatureMode === 'grammar' ? 'Grammar Cloze Typing v2' : MODEL_NAME);
 
         // Ensure deck and model exist
         await ensureDeckExists(targetDeck);
-        if (isCollocation) {
+        if (isVocabulary) {
+            await ensureVocabularyModelExists(targetModel);
+
+            // Store word and sentence audio files in Anki's media collection
+            for (const card of cards) {
+                if (card.wordAudio) {
+                    const hash = crypto.createHash('md5').update(card.wordAudio).digest('hex').slice(0, 12);
+                    const filename = `vocab_word_${hash}.wav`;
+                    await storeMediaFile(filename, card.wordAudio);
+                    card.wordAudioFilename = filename;
+                }
+                if (card.sentenceAudio) {
+                    const hash = crypto.createHash('md5').update(card.sentenceAudio).digest('hex').slice(0, 12);
+                    const filename = `vocab_sentence_${hash}.wav`;
+                    await storeMediaFile(filename, card.sentenceAudio);
+                    card.sentenceAudioFilename = filename;
+                }
+            }
+        } else if (isCollocation) {
             await ensureCollocationModelExists(targetModel);
 
             // Store audio/image files in Anki's media collection

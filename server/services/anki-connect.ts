@@ -452,6 +452,130 @@ export async function ensureCollocationModelExists(
   });
 }
 
+const VOCABULARY_MODEL_CSS = `.vocab-card {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 20px;
+}
+.vocab-sentence {
+  font-size: 20px;
+  font-weight: 500;
+  color: #1a1a2e;
+  margin-bottom: 14px;
+  line-height: 1.7;
+}
+.vocab-sentence u strong {
+  color: #2563eb;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.vocab-word {
+  font-size: 28px;
+  font-weight: 700;
+  color: #1a1a2e;
+  margin-bottom: 6px;
+}
+.vocab-pos {
+  display: inline-block;
+  font-size: 13px;
+  font-style: italic;
+  color: #6b7280;
+  margin-bottom: 14px;
+}
+.info-box {
+  padding: 10px 14px;
+  margin: 10px 0;
+  border-radius: 4px;
+  font-size: 14px;
+  color: #374151;
+}
+.meaning-box {
+  background: #eff6ff;
+  border-left: 4px solid #2563eb;
+  font-size: 16px;
+}
+.ipa-box {
+  background: #f8fafc;
+  border-left: 4px solid #94a3b8;
+  font-family: 'Arial', sans-serif;
+}
+.audio-section {
+  margin: 12px 0;
+}
+.audio-item {
+  margin: 6px 0;
+  font-size: 15px;
+}
+hr#answer {
+  border: none;
+  border-top: 2px solid #e2e8f0;
+  margin: 16px 0;
+}`;
+
+export async function ensureVocabularyModelExists(
+  modelName: string,
+): Promise<void> {
+  const models: string[] = await getModelNames();
+  if (models.includes(modelName)) {
+    await updateModelStyling(modelName, VOCABULARY_MODEL_CSS);
+    return;
+  }
+
+  await invoke("createModel", {
+    modelName,
+    inOrderFields: [
+      "Word",
+      "Sentence",
+      "Meaning",
+      "PartOfSpeech",
+      "IpaUK",
+      "IpaUS",
+      "WordAudio",
+      "SentenceAudio",
+    ],
+    cardTemplates: [
+      {
+        Name: "Sentence → Meaning",
+        Front: `<div class="vocab-card">
+  {{WordAudio}}
+  <div class="vocab-sentence">{{Sentence}}</div>
+</div>`,
+        Back: `<div class="vocab-card">
+  {{SentenceAudio}}
+  <div class="vocab-sentence">{{Sentence}}</div>
+  <hr id="answer">
+  <div class="info-box meaning-box"><strong>📖 Meaning:</strong><br>{{Meaning}}</div>
+  <div class="info-box ipa-box"><strong>🗣️ IPA:</strong> 🇬🇧 {{IpaUK}} &nbsp; 🇺🇸 {{IpaUS}}</div>
+  {{#PartOfSpeech}}<span class="vocab-pos">{{PartOfSpeech}}</span>{{/PartOfSpeech}}
+</div>`,
+      },
+      {
+        Name: "Meaning → Word",
+        Front: `<div class="vocab-card">
+  <div class="info-box meaning-box"><strong>📖 Meaning:</strong><br>{{Meaning}}</div>
+  {{#PartOfSpeech}}<span class="vocab-pos">{{PartOfSpeech}}</span>{{/PartOfSpeech}}
+</div>`,
+        Back: `<div class="vocab-card">
+  <div class="info-box meaning-box"><strong>📖 Meaning:</strong><br>{{Meaning}}</div>
+  {{#PartOfSpeech}}<span class="vocab-pos">{{PartOfSpeech}}</span>{{/PartOfSpeech}}
+  <hr id="answer">
+  <div class="vocab-word">{{Word}}</div>
+  <div class="info-box ipa-box"><strong>🗣️ IPA:</strong> 🇬🇧 {{IpaUK}} &nbsp; 🇺🇸 {{IpaUS}}</div>
+  <div class="audio-section">
+    {{#WordAudio}}<div class="audio-item">🔊 {{WordAudio}}</div>{{/WordAudio}}
+  </div>
+</div>`,
+      },
+    ],
+    css: VOCABULARY_MODEL_CSS,
+  });
+}
+
+
 export async function storeMediaFile(
   filename: string,
   base64Data: string,
@@ -485,7 +609,16 @@ export interface CardToAdd {
   sentenceAudio?: string;
   collocationAudioFilename?: string;
   sentenceAudioFilename?: string;
-  
+
+  // Vocabulary specific
+  word?: string;
+  sentence?: string;
+  partOfSpeech?: string;
+  ipaUK?: string;
+  ipaUS?: string;
+  wordAudio?: string;
+  wordAudioFilename?: string;
+
   // Image specific
   questionImages?: { base64: string; ext: string; filename?: string }[];
 }
@@ -498,9 +631,25 @@ export async function addNotes(
   const notes = cards.map((card) => {
     const isCloze = modelName.toLowerCase().includes("cloze");
     const isCollocation = modelName.toLowerCase().includes("collocation");
+    const isVocabulary = modelName.toLowerCase().includes("vocabulary");
     let fields: Record<string, string> = {};
 
-    if (isCollocation) {
+    if (isVocabulary) {
+      fields = {
+        Word: card.word || "",
+        Sentence: card.sentence || "",
+        Meaning: card.meaning || "",
+        PartOfSpeech: card.partOfSpeech || "",
+        IpaUK: card.ipaUK || "",
+        IpaUS: card.ipaUS || "",
+        WordAudio: card.wordAudioFilename
+          ? `[sound:${card.wordAudioFilename}]`
+          : "",
+        SentenceAudio: card.sentenceAudioFilename
+          ? `[sound:${card.sentenceAudioFilename}]`
+          : "",
+      };
+    } else if (isCollocation) {
       fields = {
         Text: card.text || "",
         Hint: card.hint || "",
