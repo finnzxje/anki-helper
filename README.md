@@ -1,6 +1,6 @@
 # Anki TOEIC Reading Helper
 
-Generate Anki flashcards from TOEIC reading questions using Google's Gemini AI. Supports text input and image uploads for Parts 5, 6, and 7.
+Anki TOEIC Reading Helper is a local study app that turns TOEIC questions, grammar examples, collocations, and vocabulary into ready-to-review Anki cards. You can paste text or upload images, generate cards with Gemini, review and edit them in the browser, and push them straight to Anki with the right deck, note type, tags, and audio support for vocabulary and collocation study.
 
 ## Prerequisites
 
