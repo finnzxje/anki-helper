@@ -22,7 +22,8 @@ const API = {
             throw new Error(data.error || 'Failed to generate cards');
         }
 
-        return data.cards;
+        // Return full object so callers can access detectedCollocations too
+        return { cards: data.cards || [], detectedCollocations: data.detectedCollocations || [] };
     },
 
     async pushToAnki(cards, deckName, featureMode) {
@@ -59,5 +60,35 @@ const API = {
         } catch {
             return [];
         }
+    },
+
+    async getCollocations() {
+        try {
+            const response = await fetch('/api/collocations');
+            const data = await response.json();
+            return data.collocations || [];
+        } catch {
+            return [];
+        }
+    },
+
+    async deleteCollocation(phrase) {
+        const response = await fetch(`/api/collocations/${encodeURIComponent(phrase)}`, {
+            method: 'DELETE',
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Failed to delete collocation');
+        return data;
+    },
+
+    async clearCollocations() {
+        const response = await fetch('/api/collocations', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ confirmClear: true }),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Failed to clear collocations');
+        return data;
     },
 };

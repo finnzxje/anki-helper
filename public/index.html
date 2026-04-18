@@ -29,6 +29,16 @@
           <span class="status-dot"></span>
           <span class="status-text">Anki</span>
         </div>
+        <button id="collocations-btn" class="icon-btn" title="My Collocation List">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="8" y1="6" x2="21" y2="6"></line>
+            <line x1="8" y1="12" x2="21" y2="12"></line>
+            <line x1="8" y1="18" x2="21" y2="18"></line>
+            <line x1="3" y1="6" x2="3.01" y2="6"></line>
+            <line x1="3" y1="12" x2="3.01" y2="12"></line>
+            <line x1="3" y1="18" x2="3.01" y2="18"></line>
+          </svg>
+        </button>
         <button id="settings-btn" class="icon-btn" title="Settings">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"></circle>
@@ -48,6 +58,7 @@
             <button class="feature-btn active" data-feature="toeic">TOEIC Reading</button>
             <button class="feature-btn" data-feature="grammar">Grammar In Use</button>
             <button class="feature-btn" data-feature="collocation">Collocations</button>
+            <button class="feature-btn" data-feature="vocabulary">Vocabulary</button>
           </div>
           <div class="part-selector">
             <button class="part-btn active" data-part="part5">Part 5</button>
@@ -68,6 +79,11 @@
             <input type="text" id="collocation-input" class="collocation-input" placeholder="e.g. make a decision">
           </div>
 
+          <div class="collocation-input-group" id="vocabulary-input-group" hidden>
+            <label for="vocabulary-input" class="collocation-label">Vocabulary word in the sentence</label>
+            <input type="text" id="vocabulary-input" class="collocation-input" placeholder="e.g. comprehensive">
+          </div>
+
           <div class="image-upload" id="image-upload-area">
             <input type="file" id="image-input" accept="image/*" multiple hidden>
             <div class="upload-placeholder" id="upload-placeholder">
@@ -81,7 +97,10 @@
             </div>
             <div class="image-preview" id="image-preview" hidden>
               <div id="preview-container" class="preview-container"></div>
-              <button class="remove-image-btn" id="remove-image" title="Remove all images">✕</button>
+              <div class="preview-actions">
+                <button class="add-more-btn" id="add-more-images" title="Add more images">+ Add More</button>
+                <button class="remove-image-btn" id="remove-image" title="Remove all images">✕ Clear All</button>
+              </div>
             </div>
           </div>
         </div>
@@ -164,6 +183,39 @@
 
     <!-- Toast Container -->
     <div id="toast-container" class="toast-container"></div>
+
+    <!-- Collocation Panel Overlay -->
+    <div id="collocation-overlay" class="collocation-overlay" hidden></div>
+
+    <!-- Collocation Slide-Out Panel -->
+    <aside id="collocation-panel" class="collocation-panel panel-hidden">
+      <div class="collocation-panel-header">
+        <div class="collocation-panel-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="8" y1="6" x2="21" y2="6"></line>
+            <line x1="8" y1="12" x2="21" y2="12"></line>
+            <line x1="8" y1="18" x2="21" y2="18"></line>
+            <line x1="3" y1="6" x2="3.01" y2="6"></line>
+            <line x1="3" y1="12" x2="3.01" y2="12"></line>
+            <line x1="3" y1="18" x2="3.01" y2="18"></line>
+          </svg>
+          <h2>My Collocations <span id="collocation-count" class="collocation-count"></span></h2>
+        </div>
+        <button id="collocation-panel-close" class="icon-btn" title="Close">✕</button>
+      </div>
+      <div class="collocation-panel-actions">
+        <button id="collocation-clear-btn" class="secondary-btn collocation-clear-btn">🗑 Clear All</button>
+      </div>
+      <div id="collocation-empty" class="collocation-empty" hidden>
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+        </svg>
+        <p>No collocations saved yet.</p>
+        <span>Detected collocations will appear here when you generate TOEIC Reading cards.</span>
+      </div>
+      <div id="collocation-list" class="collocation-list"></div>
+    </aside>
 
     <!-- Loading Overlay -->
     <div class="loading-overlay" id="loading-overlay" hidden>

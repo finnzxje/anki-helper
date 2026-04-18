@@ -18,6 +18,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     initGenerateButton();
     initPushButton();
     initSettingsModal();
+    initCollocationPanel();
     checkAnkiConnection();
 
     // Periodically check Anki connection
@@ -31,6 +32,7 @@ function initFeatureSelector() {
     const questionTextEl = document.getElementById('question-text');
     const imageUploadEl = document.getElementById('image-upload-area');
     const collocationInputEl = document.getElementById('collocation-input-group');
+    const vocabularyInputEl = document.getElementById('vocabulary-input-group');
 
     document.querySelectorAll('.feature-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -42,17 +44,27 @@ function initFeatureSelector() {
                 partSelectorEl.style.display = 'none';
                 imageUploadEl.hidden = false;
                 collocationInputEl.hidden = true;
+                vocabularyInputEl.hidden = true;
                 questionTextEl.placeholder = 'Paste your English Grammar in Use questions here...\n\nExample:\n137.1 Complete each sentence using a verb from A + a word from B.\n3 It\'s a very busy airport. There are planes landing and ___ all the time.';
             } else if (appState.featureMode === 'collocation') {
                 partSelectorEl.style.display = 'none';
                 imageUploadEl.hidden = true;
                 collocationInputEl.hidden = false;
+                vocabularyInputEl.hidden = true;
                 questionTextEl.placeholder = 'Enter the sentence containing the collocation...\n\nExample:\nThe manager needs to make a decision before Friday.';
+                questionTextEl.rows = 4;
+            } else if (appState.featureMode === 'vocabulary') {
+                partSelectorEl.style.display = 'none';
+                imageUploadEl.hidden = true;
+                collocationInputEl.hidden = true;
+                vocabularyInputEl.hidden = false;
+                questionTextEl.placeholder = 'Enter the sentence containing the vocabulary word...\n\nExample:\nThe scientist conducted a comprehensive analysis of the data.';
                 questionTextEl.rows = 4;
             } else {
                 partSelectorEl.style.display = 'flex';
                 imageUploadEl.hidden = false;
                 collocationInputEl.hidden = true;
+                vocabularyInputEl.hidden = true;
                 questionTextEl.placeholder = 'Paste your TOEIC question here...\n\nExample:\nThe company\'s new policy requires all employees to ______ their timesheets by Friday.\n(A) submit\n(B) submits\n(C) submitted\n(D) submitting';
                 questionTextEl.rows = 8;
             }
@@ -113,11 +125,14 @@ function initImageUpload() {
     const fileInput = document.getElementById('image-input');
     const placeholder = document.getElementById('upload-placeholder');
     const preview = document.getElementById('image-preview');
-    const previewImg = document.getElementById('preview-img');
     const removeBtn = document.getElementById('remove-image');
+    const addMoreBtn = document.getElementById('add-more-images');
 
-    // Click to browse
+    // Click placeholder to browse
     placeholder.addEventListener('click', () => fileInput.click());
+
+    // "Add More" button re-opens the file dialog
+    addMoreBtn.addEventListener('click', () => fileInput.click());
 
     // File selected
     fileInput.addEventListener('change', (e) => {
@@ -207,8 +222,18 @@ function initGenerateButton() {
             }
         }
 
+        if (appState.featureMode === 'vocabulary') {
+            const vocabulary = document.getElementById('vocabulary-input').value.trim();
+            if (!vocabulary) {
+                UI.showToast('Please enter the vocabulary word.', 'error');
+                return;
+            }
+        }
+
         const loadingText = appState.featureMode === 'collocation'
             ? 'Generating collocation card & TTS audio...'
+            : appState.featureMode === 'vocabulary'
+            ? 'Generating vocabulary cards & TTS audio...'
             : 'Analyzing question and generating cards...';
         UI.showLoading(loadingText);
 
@@ -230,16 +255,32 @@ function initGenerateButton() {
                 formData.append('collocation', collocation);
             }
 
+            if (appState.featureMode === 'vocabulary') {
+                const vocabulary = document.getElementById('vocabulary-input').value.trim();
+                formData.append('vocabulary', vocabulary);
+            }
+
             if (appState.imageFiles && appState.imageFiles.length > 0) {
                 appState.imageFiles.forEach(file => {
                     formData.append('images', file);
                 });
             }
 
-            const cards = await API.generateCards(formData);
+            const result = await API.generateCards(formData);
+            const cards = result.cards;
+            const collocations = result.detectedCollocations || [];
+
             appState.cards = cards;
             UI.renderCards(cards);
             UI.showToast(`Generated ${cards.length} card(s)!`, 'success');
+
+            // If TOEIC mode and collocations were detected, show notification
+            if (appState.featureMode === 'toeic' && collocations.length > 0) {
+                setTimeout(() => {
+                    UI.showToast(`🔗 ${collocations.length} collocation(s) detected and saved to your list!`, 'info', 5000);
+                }, 800);
+            }
+
         } catch (error) {
             UI.showToast(error.message, 'error', 6000);
         } finally {
@@ -270,6 +311,8 @@ function initPushButton() {
             let deckName;
             if (appState.featureMode === 'collocation') {
                 deckName = 'English Collocations';
+            } else if (appState.featureMode === 'vocabulary') {
+                deckName = 'English Vocabulary';
             } else if (appState.featureMode === 'grammar') {
                 deckName = 'Grammar In Use';
             } else {
@@ -357,5 +400,105 @@ async function syncAnkiStyles() {
         UI.showToast(error.message, 'error', 6000);
     } finally {
         UI.hideLoading();
+    }
+}
+
+// ===== COLLOCATION PANEL =====
+
+function initCollocationPanel() {
+    const openBtn = document.getElementById('collocations-btn');
+    const panel = document.getElementById('collocation-panel');
+    const overlay = document.getElementById('collocation-overlay');
+    const closeBtn = document.getElementById('collocation-panel-close');
+    const clearBtn = document.getElementById('collocation-clear-btn');
+
+    openBtn.addEventListener('click', () => openCollocationPanel());
+    closeBtn.addEventListener('click', () => closeCollocationPanel());
+    overlay.addEventListener('click', () => closeCollocationPanel());
+
+    clearBtn.addEventListener('click', async () => {
+        if (!confirm('Clear all saved collocations? This cannot be undone.')) return;
+        try {
+            await API.clearCollocations();
+            UI.showToast('All collocations cleared.', 'success');
+            await renderCollocationPanel();
+        } catch (error) {
+            UI.showToast(error.message, 'error');
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && panel && !panel.classList.contains('panel-hidden')) {
+            closeCollocationPanel();
+        }
+    });
+}
+
+async function openCollocationPanel() {
+    const panel = document.getElementById('collocation-panel');
+    const overlay = document.getElementById('collocation-overlay');
+    panel.classList.remove('panel-hidden');
+    overlay.hidden = false;
+    await renderCollocationPanel();
+}
+
+function closeCollocationPanel() {
+    const panel = document.getElementById('collocation-panel');
+    const overlay = document.getElementById('collocation-overlay');
+    panel.classList.add('panel-hidden');
+    overlay.hidden = true;
+}
+
+async function renderCollocationPanel() {
+    const list = document.getElementById('collocation-list');
+    const emptyState = document.getElementById('collocation-empty');
+    const counter = document.getElementById('collocation-count');
+
+    list.innerHTML = '<div class="collocation-loading">Loading...</div>';
+
+    const collocations = await API.getCollocations();
+    counter.textContent = `(${collocations.length})`;
+
+    if (collocations.length === 0) {
+        list.innerHTML = '';
+        emptyState.hidden = false;
+        return;
+    }
+
+    emptyState.hidden = true;
+    list.innerHTML = collocations.map(entry => `
+        <div class="collocation-item">
+            <div class="collocation-item-content">
+                <div class="collocation-phrase">${escapeHtmlSimple(entry.phrase)}</div>
+                <div class="collocation-meta">${formatDate(entry.addedAt)}</div>
+            </div>
+            <button class="collocation-delete-btn" title="Remove" data-phrase="${encodeURIComponent(entry.phrase)}">✕</button>
+        </div>
+    `).join('');
+
+    list.querySelectorAll('.collocation-delete-btn').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+            const phrase = decodeURIComponent(e.currentTarget.dataset.phrase);
+            try {
+                await API.deleteCollocation(phrase);
+                await renderCollocationPanel();
+            } catch (error) {
+                UI.showToast(error.message, 'error');
+            }
+        });
+    });
+}
+
+function escapeHtmlSimple(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+}
+
+function formatDate(iso) {
+    try {
+        return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    } catch {
+        return '';
     }
 }

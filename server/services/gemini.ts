@@ -6,6 +6,8 @@ import {
   CLOZE_CARD_RESPONSE_SCHEMA,
   COLLOCATION_PROMPT,
   COLLOCATION_CARD_RESPONSE_SCHEMA,
+  VOCABULARY_PROMPT,
+  VOCABULARY_CARD_RESPONSE_SCHEMA,
   GeneratedCard,
 } from "../prompts.js";
 
@@ -26,25 +28,36 @@ export interface GenerateCardsOptions {
   text?: string;
   images?: { base64: string; mimeType: string }[];
   partType?: "part5" | "part6" | "part7";
-  featureMode: "toeic" | "grammar" | "collocation";
+  featureMode: "toeic" | "grammar" | "collocation" | "vocabulary";
   collocation?: string;
+  vocabulary?: string;
+}
+
+export interface GenerateCardsResult {
+  cards: GeneratedCard[];
+  detectedCollocations?: string[];
 }
 
 export async function generateCards(
   options: GenerateCardsOptions,
-): Promise<GeneratedCard[]> {
+): Promise<GenerateCardsResult> {
   const { apiKey, model, text, images, partType } = options;
 
   const ai = getClient(apiKey);
 
   const isGrammar = options.featureMode === "grammar";
   const isCollocation = options.featureMode === "collocation";
+  const isVocabulary = options.featureMode === "vocabulary";
 
   let systemPrompt: string;
   let responseSchema: any;
   let userMessage: string;
 
-  if (isCollocation) {
+  if (isVocabulary) {
+    systemPrompt = VOCABULARY_PROMPT;
+    responseSchema = VOCABULARY_CARD_RESPONSE_SCHEMA;
+    userMessage = `Sentence: "${text}"\nVocabulary: "${options.vocabulary}"`;
+  } else if (isCollocation) {
     systemPrompt = COLLOCATION_PROMPT;
     responseSchema = COLLOCATION_CARD_RESPONSE_SCHEMA;
     userMessage = `Sentence: "${text}"\nCollocation: "${options.collocation}"`;
@@ -90,34 +103,61 @@ export async function generateCards(
   });
 
   const responseText = response.text;
+
+  console.log(responseText);
   if (!responseText) {
     throw new Error("Empty response from Gemini API");
   }
 
-  const cards: GeneratedCard[] = JSON.parse(responseText);
+  if (isVocabulary) {
+    const parsed = JSON.parse(responseText) as GeneratedCard;
+    const vocabTag = "vocabulary";
+    const taggedCard: GeneratedCard = {
+      ...parsed,
+      tags: parsed.tags.includes(vocabTag) ? parsed.tags : [...parsed.tags, vocabTag],
+    };
+    return { cards: [taggedCard] };
+  }
 
   if (isCollocation) {
+    const cards: GeneratedCard[] = JSON.parse(responseText);
     const collocationTag = "collocation";
-    return cards.map((card) => ({
-      ...card,
-      tags: card.tags.includes(collocationTag) ? card.tags : [...card.tags, collocationTag],
-    }));
+    return {
+      cards: cards.map((card) => ({
+        ...card,
+        tags: card.tags.includes(collocationTag)
+          ? card.tags
+          : [...card.tags, collocationTag],
+      })),
+    };
   }
 
   if (isGrammar) {
+    const cards: GeneratedCard[] = JSON.parse(responseText);
     const grammarTag = `grammar_in_use`;
-    return cards.map((card) => ({
-      ...card,
-      tags: card.tags.includes(grammarTag) ? card.tags : [...card.tags, grammarTag],
-    }));
+    return {
+      cards: cards.map((card) => ({
+        ...card,
+        tags: card.tags.includes(grammarTag)
+          ? card.tags
+          : [...card.tags, grammarTag],
+      })),
+    };
   }
 
-  // Ensure part tag is included
+  // TOEIC mode — response is now { cards, detectedCollocations }
+  const parsed = JSON.parse(responseText) as {
+    cards: GeneratedCard[];
+    detectedCollocations?: string[];
+  };
   const partTag = `toeic::${partType}`;
-  return cards.map((card) => ({
-    ...card,
-    tags: card.tags.includes(partTag) ? card.tags : [...card.tags, partTag],
-  }));
+  return {
+    cards: parsed.cards.map((card) => ({
+      ...card,
+      tags: card.tags.includes(partTag) ? card.tags : [...card.tags, partTag],
+    })),
+    detectedCollocations: parsed.detectedCollocations ?? [],
+  };
 }
 
 export async function listModels(apiKey: string): Promise<string[]> {
