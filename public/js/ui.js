@@ -106,6 +106,22 @@ const UI = {
             <div class="card-field-label">🇺🇸 IPA (US)</div>
             <div class="card-field-value" contenteditable="true" data-field="ipaUS" data-index="${index}">${this.escapeHtml(card.ipaUS || '')}</div>
           </div>
+          <div class="card-field">
+            <div class="card-field-label">🆻🇳 Từ (Tiếng Việt)</div>
+            <div class="card-field-value" contenteditable="true" data-field="wordVi" data-index="${index}">${this.escapeHtml(card.wordVi || '')}</div>
+          </div>
+          <div class="card-field">
+            <div class="card-field-label">🆻🇳 Nghĩa (Tiếng Việt)</div>
+            <div class="card-field-value" contenteditable="true" data-field="meaningVi" data-index="${index}">${this.escapeHtml(card.meaningVi || '')}</div>
+          </div>
+          <div class="card-field">
+            <div class="card-field-label">💡 Example</div>
+            <div class="card-field-value" contenteditable="true" data-field="example" data-index="${index}">${this.escapeHtml(card.example || '')}</div>
+          </div>
+          <div class="card-field">
+            <div class="card-field-label">🆻🇳 Dịch Ví Dụ (Tiếng Việt)</div>
+            <div class="card-field-value" contenteditable="true" data-field="exampleVi" data-index="${index}">${this.escapeHtml(card.exampleVi || '')}</div>
+          </div>
           ${audioHtml}
           `;
     } else if (isCollocation) {

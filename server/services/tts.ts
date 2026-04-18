@@ -24,7 +24,7 @@ export async function generateTTSAudio(
   const ai = getClient(apiKey);
 
   const response = await ai.models.generateContent({
-    model: "gemini-2.5-flash-preview-tts",
+    model: "gemini-2.5-pro-preview-tts",
     // gemini-2.5-flash-preview-tts
     // gemini-2.5-pro-preview-tts
     contents: [{ parts: [{ text: `Say: ${text}` }] }],

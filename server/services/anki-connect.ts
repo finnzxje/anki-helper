@@ -498,10 +498,32 @@ const VOCABULARY_MODEL_CSS = `.vocab-card {
   border-left: 4px solid #2563eb;
   font-size: 16px;
 }
+.meaning-vi-box {
+  background: #fdf2f8;
+  border-left: 4px solid #d946ef;
+  font-size: 15px;
+}
+.word-vi-box {
+  background: #fefce8;
+  border-left: 4px solid #eab308;
+  font-size: 15px;
+  font-weight: 600;
+}
 .ipa-box {
   background: #f8fafc;
   border-left: 4px solid #94a3b8;
   font-family: 'Arial', sans-serif;
+}
+.example-box {
+  background: #f0fdf4;
+  border-left: 4px solid #22c55e;
+}
+.example-vi {
+  display: block;
+  margin-top: 6px;
+  color: #16a34a;
+  font-style: italic;
+  font-size: 13px;
 }
 .audio-section {
   margin: 12px 0;
@@ -529,11 +551,15 @@ export async function ensureVocabularyModelExists(
     modelName,
     inOrderFields: [
       "Word",
+      "WordVi",
       "Sentence",
       "Meaning",
+      "MeaningVi",
       "PartOfSpeech",
       "IpaUK",
       "IpaUS",
+      "Example",
+      "ExampleVi",
       "WordAudio",
       "SentenceAudio",
     ],
@@ -549,8 +575,10 @@ export async function ensureVocabularyModelExists(
   <div class="vocab-sentence">{{Sentence}}</div>
   <hr id="answer">
   <div class="info-box meaning-box"><strong>📖 Meaning:</strong><br>{{Meaning}}</div>
+  {{#MeaningVi}}<div class="info-box meaning-vi-box"><strong>🇻🇳 Nghĩa:</strong><br>{{MeaningVi}}</div>{{/MeaningVi}}
   <div class="info-box ipa-box"><strong>🗣️ IPA:</strong> 🇬🇧 {{IpaUK}} &nbsp; 🇺🇸 {{IpaUS}}</div>
   {{#PartOfSpeech}}<span class="vocab-pos">{{PartOfSpeech}}</span>{{/PartOfSpeech}}
+  {{#Example}}<div class="info-box example-box"><strong>💡 Example:</strong><br>{{Example}}<br><span class="example-vi">{{ExampleVi}}</span></div>{{/Example}}
 </div>`,
       },
       {
@@ -561,10 +589,13 @@ export async function ensureVocabularyModelExists(
 </div>`,
         Back: `<div class="vocab-card">
   <div class="info-box meaning-box"><strong>📖 Meaning:</strong><br>{{Meaning}}</div>
+  {{#MeaningVi}}<div class="info-box meaning-vi-box"><strong>🇻🇳 Nghĩa:</strong><br>{{MeaningVi}}</div>{{/MeaningVi}}
   {{#PartOfSpeech}}<span class="vocab-pos">{{PartOfSpeech}}</span>{{/PartOfSpeech}}
   <hr id="answer">
   <div class="vocab-word">{{Word}}</div>
+  {{#WordVi}}<div class="info-box word-vi-box"><strong>🇻🇳</strong> {{WordVi}}</div>{{/WordVi}}
   <div class="info-box ipa-box"><strong>🗣️ IPA:</strong> 🇬🇧 {{IpaUK}} &nbsp; 🇺🇸 {{IpaUS}}</div>
+  {{#Example}}<div class="info-box example-box"><strong>💡 Example:</strong><br>{{Example}}<br><span class="example-vi">{{ExampleVi}}</span></div>{{/Example}}
   <div class="audio-section">
     {{#WordAudio}}<div class="audio-item">🔊 {{WordAudio}}</div>{{/WordAudio}}
   </div>
@@ -612,10 +643,13 @@ export interface CardToAdd {
 
   // Vocabulary specific
   word?: string;
+  wordVi?: string;
   sentence?: string;
   partOfSpeech?: string;
   ipaUK?: string;
   ipaUS?: string;
+  meaningVi?: string;
+  exampleVi?: string;
   wordAudio?: string;
   wordAudioFilename?: string;
 
@@ -637,11 +671,15 @@ export async function addNotes(
     if (isVocabulary) {
       fields = {
         Word: card.word || "",
+        WordVi: card.wordVi || "",
         Sentence: card.sentence || "",
         Meaning: card.meaning || "",
+        MeaningVi: card.meaningVi || "",
         PartOfSpeech: card.partOfSpeech || "",
         IpaUK: card.ipaUK || "",
         IpaUS: card.ipaUS || "",
+        Example: card.example || "",
+        ExampleVi: card.exampleVi || "",
         WordAudio: card.wordAudioFilename
           ? `[sound:${card.wordAudioFilename}]`
           : "",

@@ -182,12 +182,18 @@ Return a single JSON object with the following fields:
 ### word
 The vocabulary word, exactly as given (stem form, e.g. "comprehensive").
 
+### wordVi
+The Vietnamese translation of the word itself. This is the direct word-level translation, not a full definition.
+
 ### sentence
 The ORIGINAL sentence, but with the target word wrapped in HTML tags to highlight it: <u><strong>word</strong></u>.
 Keep every other word in the sentence identical. Do NOT paraphrase.
 
 ### meaning
 A clear, concise English definition of the word as used in the sentence (1-2 sentences).
+
+### meaningVi
+The Vietnamese translation of the English meaning. Concise, natural Vietnamese (1-2 sentences).
 
 ### partOfSpeech
 The part of speech of the word as used in the sentence. Use one of: "noun", "verb", "adjective", "adverb", "preposition", "conjunction", "interjection".
@@ -197,6 +203,12 @@ The British English IPA transcription of the word (e.g. /ˌkɒmprɪˈhɛnsɪv/).
 
 ### ipaUS
 The American English IPA transcription of the word (e.g. /ˌkɑːmprɪˈhɛnsɪv/).
+
+### example
+A natural English example sentence using the vocabulary word, different from the input sentence. Preferably in a professional or academic context.
+
+### exampleVi
+The Vietnamese translation of the example sentence.
 
 ### tags
 An array of tags. Always include "vocabulary" and the part of speech (e.g. "adjective").
@@ -208,11 +220,15 @@ An array of tags. Always include "vocabulary" and the part of speech (e.g. "adje
 
 **Output:**
 - word: "comprehensive"
+- wordVi: "toàn diện"
 - sentence: "The scientist conducted a <u><strong>comprehensive</strong></u> analysis of the data."
 - meaning: "Covering all aspects or details thoroughly; complete and inclusive."
+- meaningVi: "Bao quát tất cả các khía cạnh hoặc chi tiết một cách toàn diện; đầy đủ và trọn vẹn."
 - partOfSpeech: "adjective"
 - ipaUK: "/ˌkɒmprɪˈhɛnsɪv/"
 - ipaUS: "/ˌkɑːmprɪˈhɛnsɪv/"
+- example: "The committee published a comprehensive report on climate change."
+- exampleVi: "Ủy ban đã công bố một báo cáo toàn diện về biến đổi khí hậu."
 - tags: ["vocabulary", "adjective"]
 
 Return exactly ONE object (not an array).`;
@@ -241,10 +257,13 @@ export interface GeneratedCard {
 
   // Vocabulary specific
   word?: string;
+  wordVi?: string;
   sentence?: string;
   partOfSpeech?: string;
   ipaUK?: string;
   ipaUS?: string;
+  meaningVi?: string;
+  exampleVi?: string;
   wordAudio?: string; // base64 WAV
   wordAudioFilename?: string;
   sentenceAudioFilename?: string;
@@ -398,6 +417,10 @@ export const VOCABULARY_CARD_RESPONSE_SCHEMA = {
       type: "STRING" as const,
       description: "The vocabulary word as given.",
     },
+    wordVi: {
+      type: "STRING" as const,
+      description: "Vietnamese translation of the word.",
+    },
     sentence: {
       type: "STRING" as const,
       description: "The original sentence with the target word wrapped in <u><strong> HTML tags.",
@@ -405,6 +428,10 @@ export const VOCABULARY_CARD_RESPONSE_SCHEMA = {
     meaning: {
       type: "STRING" as const,
       description: "A clear, concise English definition of the word as used in the sentence.",
+    },
+    meaningVi: {
+      type: "STRING" as const,
+      description: "Vietnamese translation of the English meaning.",
     },
     partOfSpeech: {
       type: "STRING" as const,
@@ -418,11 +445,19 @@ export const VOCABULARY_CARD_RESPONSE_SCHEMA = {
       type: "STRING" as const,
       description: "American English IPA transcription.",
     },
+    example: {
+      type: "STRING" as const,
+      description: "A natural English example sentence using the word, different from the input sentence.",
+    },
+    exampleVi: {
+      type: "STRING" as const,
+      description: "Vietnamese translation of the example sentence.",
+    },
     tags: {
       type: "ARRAY" as const,
       items: { type: "STRING" as const },
       description: 'Tags, e.g. ["vocabulary", "adjective"]',
     },
   },
-  required: ["word", "sentence", "meaning", "partOfSpeech", "ipaUK", "ipaUS", "tags"],
+  required: ["word", "wordVi", "sentence", "meaning", "meaningVi", "partOfSpeech", "ipaUK", "ipaUS", "example", "exampleVi", "tags"],
 };
